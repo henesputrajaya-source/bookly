@@ -630,7 +630,24 @@ export const returnLoan = async (loanId, adminId, items) => {
         }
       }
 
-      // Memperbarui data pengembalian
+      // Mencatat setiap transaksi pengembalian
+      await client.query(
+        `INSERT INTO loan_returns (
+          loan_item_id,
+          quantity,
+          return_condition,
+          processed_by
+        )
+        VALUES ($1, $2, $3, $4)`,
+        [
+          item.loan_item_id,
+          item.quantity,
+          item.condition,
+          adminId,
+        ]
+      );
+
+      // Memperbarui jumlah buku yang sudah dikembalikan
       await client.query(
         `UPDATE loan_items
          SET returned_quantity = returned_quantity + $1,

@@ -1,3 +1,4 @@
+
 import express from "express";
 
 import {
@@ -18,7 +19,21 @@ import { authorize } from "../../middlewares/role.middleware.js";
 
 const router = express.Router();
 
-// Middleware validasi
+// Middleware validasi ID
+const validateId = (req, res, next) => {
+  const id = req.params.id;
+
+  if (!/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "ID kategori tidak valid.",
+    });
+  }
+
+  next();
+};
+
+// Middleware validasi body
 const validate = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body);
 
@@ -37,11 +52,11 @@ const validate = (schema) => (req, res, next) => {
   next();
 };
 
-// Menampilkan semua kategori
+// Menampilkan semua kategori (Publik)
 router.get("/", index);
 
-// Menampilkan detail kategori
-router.get("/:id", show);
+// Menampilkan detail kategori (Publik)
+router.get("/:id", validateId, show);
 
 // Menambahkan kategori (Admin)
 router.post(
@@ -57,6 +72,7 @@ router.put(
   "/:id",
   authenticate,
   authorize("admin"),
+  validateId,
   validate(updateCategorySchema),
   update
 );
@@ -66,38 +82,8 @@ router.delete(
   "/:id",
   authenticate,
   authorize("admin"),
+  validateId,
   destroy
 );
 
 export default router;
-
-const validateId = (req, res, next) => {
-  const id = req.params.id;
-
-  if (!/^[1-9]\d*$/.test(id)) {
-    return res.status(400).json({
-      success: false,
-      message: "ID kategori tidak valid.",
-    });
-  }
-
-  next();
-};
-router.get("/:id", validateId, show);
-
-router.put(
-  "/:id",
-  authenticate,
-  authorize("admin"),
-  validateId,
-  validate(updateCategorySchema),
-  update
-);
-
-router.delete(
-  "/:id",
-  authenticate,
-  authorize("admin"),
-  validateId,
-  destroy
-);

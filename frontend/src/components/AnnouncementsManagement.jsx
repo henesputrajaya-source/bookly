@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Megaphone,
   Plus,
@@ -8,6 +8,7 @@ import {
   Send,
   FileText,
   X,
+  RefreshCw,
 } from "lucide-react";
 import api from "../services/api";
 import { getErrorMessage } from "../utils/errors";
@@ -16,7 +17,9 @@ function AnnouncementsManagement() {
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -27,13 +30,15 @@ function AnnouncementsManagement() {
     is_published: false,
   });
 
-  const fetchAnnouncements = async () => {
+  const fetchAnnouncements = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
       const response = await api.get("/announcements/admin");
-      setAnnouncements(response.data.data || []);
+      const data = response.data?.data;
+
+      setAnnouncements(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(
         getErrorMessage(err, "Gagal mengambil data pengumuman.")
@@ -41,42 +46,93 @@ function AnnouncementsManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchAnnouncements();
-  }, []);
+  }, [fetchAnnouncements]);
 
   const resetForm = () => {
+    if (saving) return;
+
     setForm({
       title: "",
       content: "",
       is_published: false,
     });
+
     setEditingId(null);
+    setFormError("");
     setShowForm(false);
+  };
+
+  const validateForm = () => {
+    const title = form.title.trim();
+    const content = form.content.trim();
+
+    if (title.length < 5) {
+      return "Judul pengumuman minimal 5 karakter.";
+    }
+
+    if (title.length > 200) {
+      return "Judul pengumuman maksimal 200 karakter.";
+    }
+
+    if (content.length < 10) {
+      return "Isi pengumuman minimal 10 karakter.";
+    }
+
+    if (typeof form.is_published !== "boolean") {
+      return "Status publikasi tidak valid.";
+    }
+
+    return "";
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (saving) return;
+
+    const validationError = validateForm();
+
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
     try {
       setSaving(true);
       setError("");
+      setFormError("");
       setSuccess("");
 
+      const payload = {
+        title: form.title.trim(),
+        content: form.content.trim(),
+        is_published: form.is_published,
+      };
+
       if (editingId) {
-        await api.put(`/announcements/${editingId}`, form);
+        await api.put(`/announcements/${editingId}`, payload);
         setSuccess("Pengumuman berhasil diperbarui.");
       } else {
-        await api.post("/announcements", form);
+        await api.post("/announcements", payload);
         setSuccess("Pengumuman berhasil dibuat.");
       }
 
-      resetForm();
+      setForm({
+        title: "",
+        content: "",
+        is_published: false,
+      });
+
+      setEditingId(null);
+      setShowForm(false);
+
       await fetchAnnouncements();
     } catch (err) {
-      setError(
+      setFormError(
         getErrorMessage(err, "Gagal menyimpan pengumuman.")
       );
     } finally {
@@ -85,18 +141,25 @@ function AnnouncementsManagement() {
   };
 
   const handleEdit = (item) => {
+    if (saving || deletingId !== null) return;
+
     setEditingId(item.id);
+
     setForm({
-      title: item.title,
-      content: item.content,
-      is_published: item.is_published,
+      title: item.title || "",
+      content: item.content || "",
+      is_published: Boolean(item.is_published),
     });
+
     setShowForm(true);
     setError("");
+    setFormError("");
     setSuccess("");
   };
 
   const handleDelete = async (item) => {
+    if (saving || deletingId !== null) return;
+
     const confirmed = window.confirm(
       `Hapus pengumuman "${item.title}"?`
     );
@@ -104,24 +167,44 @@ function AnnouncementsManagement() {
     if (!confirmed) return;
 
     try {
+      setDeletingId(item.id);
       setError("");
       setSuccess("");
 
       await api.delete(`/announcements/${item.id}`);
 
       setSuccess("Pengumuman berhasil dihapus.");
+
+      if (editingId === item.id) {
+        setForm({
+          title: "",
+          content: "",
+          is_published: false,
+        });
+        setEditingId(null);
+        setShowForm(false);
+      }
+
       await fetchAnnouncements();
     } catch (err) {
       setError(
         getErrorMessage(err, "Gagal menghapus pengumuman.")
       );
+    } finally {
+      setDeletingId(null);
     }
   };
 
   const formatDate = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleDateString("id-ID", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "-";
+    }
+
+    return parsedDate.toLocaleDateString("id-ID", {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -140,10 +223,20 @@ function AnnouncementsManagement() {
 
         <button
           className="announcements-add-button"
+          disabled={saving || deletingId !== null}
           onClick={() => {
-            resetForm();
+            if (saving || deletingId !== null) return;
+
+            setForm({
+              title: "",
+              content: "",
+              is_published: false,
+            });
+
+            setEditingId(null);
             setShowForm(true);
             setError("");
+            setFormError("");
             setSuccess("");
           }}
         >
@@ -174,10 +267,21 @@ function AnnouncementsManagement() {
               {editingId ? "Edit Pengumuman" : "Pengumuman Baru"}
             </h3>
 
-            <button type="button" onClick={resetForm}>
+            <button
+              type="button"
+              onClick={resetForm}
+              disabled={saving}
+              title="Tutup formulir"
+            >
               <X size={19} />
             </button>
           </div>
+
+          {formError && (
+            <div className="admin-alert admin-alert-error">
+              {formError}
+            </div>
+          )}
 
           <label htmlFor="announcement-title">
             Judul Pengumuman
@@ -187,15 +291,23 @@ function AnnouncementsManagement() {
             id="announcement-title"
             type="text"
             value={form.title}
-            onChange={(e) =>
+            onChange={(e) => {
               setForm((prev) => ({
                 ...prev,
                 title: e.target.value,
-              }))
-            }
+              }));
+              setFormError("");
+            }}
             placeholder="Masukkan judul pengumuman"
+            minLength={5}
+            maxLength={200}
             required
+            disabled={saving}
           />
+
+          <small>
+            {form.title.trim().length}/200 karakter (minimal 5).
+          </small>
 
           <label htmlFor="announcement-content">
             Isi Pengumuman
@@ -204,16 +316,23 @@ function AnnouncementsManagement() {
           <textarea
             id="announcement-content"
             value={form.content}
-            onChange={(e) =>
+            onChange={(e) => {
               setForm((prev) => ({
                 ...prev,
                 content: e.target.value,
-              }))
-            }
+              }));
+              setFormError("");
+            }}
             placeholder="Tuliskan isi pengumuman..."
             rows={6}
+            minLength={10}
             required
+            disabled={saving}
           />
+
+          <small>
+            Minimal 10 karakter.
+          </small>
 
           <label className="announcements-publish-option">
             <input
@@ -225,6 +344,7 @@ function AnnouncementsManagement() {
                   is_published: e.target.checked,
                 }))
               }
+              disabled={saving}
             />
             Terbitkan langsung ke halaman publik
           </label>
@@ -234,6 +354,7 @@ function AnnouncementsManagement() {
               type="button"
               className="announcements-cancel-button"
               onClick={resetForm}
+              disabled={saving}
             >
               Batal
             </button>
@@ -249,6 +370,17 @@ function AnnouncementsManagement() {
           </div>
         </form>
       )}
+
+      <div className="announcements-admin-toolbar">
+        <button
+          type="button"
+          onClick={fetchAnnouncements}
+          disabled={loading || saving || deletingId !== null}
+        >
+          <RefreshCw size={16} />
+          {loading ? "Memuat..." : "Muat Ulang"}
+        </button>
+      </div>
 
       {loading ? (
         <div className="admin-empty">
@@ -283,7 +415,11 @@ function AnnouncementsManagement() {
                     {item.is_published ? "Diterbitkan" : "Draft"}
                   </span>
 
-                  <span>{formatDate(item.published_at || item.created_at)}</span>
+                  <span>
+                    {formatDate(
+                      item.published_at || item.created_at
+                    )}
+                  </span>
                 </div>
 
                 <h3>{item.title}</h3>
@@ -296,18 +432,32 @@ function AnnouncementsManagement() {
 
               <div className="announcement-admin-actions">
                 <button
+                  type="button"
                   title="Edit pengumuman"
                   onClick={() => handleEdit(item)}
+                  disabled={
+                    saving ||
+                    deletingId !== null
+                  }
                 >
                   <Pencil size={17} />
                 </button>
 
                 <button
+                  type="button"
                   title="Hapus pengumuman"
                   className="delete"
                   onClick={() => handleDelete(item)}
+                  disabled={
+                    saving ||
+                    deletingId !== null
+                  }
                 >
-                  <Trash2 size={17} />
+                  {deletingId === item.id ? (
+                    <RefreshCw size={17} />
+                  ) : (
+                    <Trash2 size={17} />
+                  )}
                 </button>
               </div>
             </article>

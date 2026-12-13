@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -16,17 +16,35 @@ import {
   Users,
   CalendarDays,
   Megaphone,
+  FileText,
 } from "lucide-react";
+
 import api from "../services/api";
-import BooksManagement from "./BooksManagement";
-import CategoriesManagement from "./CategoriesManagement";
-import UsersManagement from "../components/UsersManagement";
 import AppShell from "../components/AppShell";
 import AdminOverview from "../components/AdminOverview";
+
 import { clearSession, getStoredUser } from "../utils/session";
 import { getErrorMessage } from "../utils/errors";
-import StaffSchedulesManagement from "../components/StaffSchedulesManagement";
-import AnnouncementsManagement from "../components/AnnouncementsManagement";
+
+// Lazy loading halaman manajemen
+const BooksManagement = lazy(() => import("./BooksManagement"));
+const CategoriesManagement = lazy(() => import("./CategoriesManagement"));
+const UsersManagement = lazy(() => import("../components/UsersManagement"));
+const StaffSchedulesManagement = lazy(
+  () => import("../components/StaffSchedulesManagement")
+);
+const AnnouncementsManagement = lazy(
+  () => import("../components/AnnouncementsManagement")
+);
+const Reports = lazy(() => import("./Reports"));
+
+function AdminPageLoading() {
+  return (
+    <div className="admin-empty">
+      Memuat halaman...
+    </div>
+  );
+}
 
 function Admin() {
   const navigate = useNavigate();
@@ -268,7 +286,7 @@ function Admin() {
     navigate("/login", { replace: true });
   };
 
-  // Berpindah tab; untuk tab peminjaman bisa langsung memilih filter status
+  // Berpindah tab
   const goTo = (tab, status = "all") => {
     setActiveTab(tab);
     setError("");
@@ -337,13 +355,47 @@ function Admin() {
         onClick: () => goTo("loans", "pending"),
       }}
       navItems={[
-        { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-        { id: "loans", label: "Peminjaman", icon: ClipboardList, badge: pendingCount },
-        { id: "books", label: "Kelola Buku", icon: BookOpen },
-        { id: "categories", label: "Kategori", icon: Tags },
-        { id: "users", label: "Kelola Anggota", icon: Users },
-        { id: "staff-schedules", label: "Jadwal Petugas", icon: CalendarDays },
-        { id: "announcements", label: "Pengumuman", icon: Megaphone },
+        {
+          id: "dashboard",
+          label: "Dashboard",
+          icon: LayoutDashboard,
+        },
+        {
+          id: "loans",
+          label: "Peminjaman",
+          icon: ClipboardList,
+          badge: pendingCount,
+        },
+        {
+          id: "books",
+          label: "Kelola Buku",
+          icon: BookOpen,
+        },
+        {
+          id: "categories",
+          label: "Kategori",
+          icon: Tags,
+        },
+        {
+          id: "users",
+          label: "Kelola Anggota",
+          icon: Users,
+        },
+        {
+          id: "staff-schedules",
+          label: "Jadwal Petugas",
+          icon: CalendarDays,
+        },
+        {
+          id: "announcements",
+          label: "Pengumuman",
+          icon: Megaphone,
+        },
+        {
+          id: "reports",
+          label: "Laporan",
+          icon: FileText,
+        },
       ].map((item) => ({
         ...item,
         active: activeTab === item.id,
@@ -351,7 +403,6 @@ function Admin() {
       }))}
     >
       <main className="admin-container">
-        {/* NOTIFIKASI */}
         {error && (
           <div className="admin-alert admin-alert-error">
             {error}
@@ -364,7 +415,7 @@ function Admin() {
           </div>
         )}
 
-        {/* TAB DASHBOARD */}
+        {/* DASHBOARD */}
         {activeTab === "dashboard" && (
           <AdminOverview
             user={user}
@@ -380,16 +431,14 @@ function Admin() {
           />
         )}
 
-        {/* TAB PEMINJAMAN */}
+        {/* PEMINJAMAN */}
         {activeTab === "loans" && (
           <>
-            {/* STATISTIK */}
             <section className="admin-stats">
               <div className="admin-stat-card">
                 <div className="admin-stat-icon">
                   <ClipboardList />
                 </div>
-
                 <div>
                   <span>Total Peminjaman</span>
                   <h2>{loans.length}</h2>
@@ -400,7 +449,6 @@ function Admin() {
                 <div className="admin-stat-icon pending">
                   <Clock />
                 </div>
-
                 <div>
                   <span>Menunggu Persetujuan</span>
                   <h2>{pendingCount}</h2>
@@ -411,7 +459,6 @@ function Admin() {
                 <div className="admin-stat-icon approved">
                   <CheckCircle />
                 </div>
-
                 <div>
                   <span>Disetujui</span>
                   <h2>{approvedCount}</h2>
@@ -422,7 +469,6 @@ function Admin() {
                 <div className="admin-stat-icon borrowed">
                   <BookOpen />
                 </div>
-
                 <div>
                   <span>Sedang Dipinjam</span>
                   <h2>{borrowedCount}</h2>
@@ -430,7 +476,6 @@ function Admin() {
               </div>
             </section>
 
-            {/* DAFTAR PEMINJAMAN */}
             <section className="admin-loans-section">
               <div className="admin-section-heading">
                 <div>
@@ -442,11 +487,9 @@ function Admin() {
                 </div>
               </div>
 
-              {/* SEARCH DAN FILTER */}
               <div className="admin-toolbar">
                 <div className="admin-search">
                   <Search size={18} />
-
                   <input
                     type="text"
                     placeholder="Cari kode atau nama anggota..."
@@ -468,7 +511,6 @@ function Admin() {
                 </select>
               </div>
 
-              {/* TABEL */}
               {loading ? (
                 <div className="admin-empty">
                   Memuat data peminjaman...
@@ -501,9 +543,7 @@ function Admin() {
                           <td>
                             <strong>{loan.loan_code}</strong>
                           </td>
-
                           <td>{loan.member_name}</td>
-
                           <td>
                             {loan.items?.reduce(
                               (total, item) =>
@@ -512,9 +552,7 @@ function Admin() {
                             ) || 0}{" "}
                             buku
                           </td>
-
                           <td>{formatDate(loan.created_at)}</td>
-
                           <td>
                             <span
                               className={`admin-status status-${loan.status}`}
@@ -522,7 +560,6 @@ function Admin() {
                               {statusLabel(loan.status)}
                             </span>
                           </td>
-
                           <td>
                             <button
                               className="admin-detail-button"
@@ -542,12 +579,19 @@ function Admin() {
           </>
         )}
 
-        {/* TAB MANAJEMEN */}
-        {activeTab === "books" && <BooksManagement />}
-        {activeTab === "categories" && <CategoriesManagement />}
-        {activeTab === "users" && <UsersManagement />}
-        {activeTab === "staff-schedules" && <StaffSchedulesManagement />}
-        {activeTab === "announcements" && <AnnouncementsManagement />}
+        {/* HALAMAN MANAJEMEN - DIMUAT SAAT DIBUKA */}
+        <Suspense fallback={<AdminPageLoading />}>
+          {activeTab === "books" && <BooksManagement />}
+          {activeTab === "categories" && <CategoriesManagement />}
+          {activeTab === "users" && <UsersManagement />}
+          {activeTab === "staff-schedules" && (
+            <StaffSchedulesManagement />
+          )}
+          {activeTab === "announcements" && (
+            <AnnouncementsManagement />
+          )}
+          {activeTab === "reports" && <Reports />}
+        </Suspense>
       </main>
 
       {/* MODAL DETAIL PEMINJAMAN */}
@@ -580,26 +624,17 @@ function Admin() {
                   <span>Nama Anggota</span>
                   <strong>{selectedLoan.member_name}</strong>
                 </div>
-
                 <div>
                   <span>Tanggal Pengajuan</span>
-                  <strong>
-                    {formatDate(selectedLoan.created_at)}
-                  </strong>
+                  <strong>{formatDate(selectedLoan.created_at)}</strong>
                 </div>
-
                 <div>
                   <span>Status</span>
-                  <strong>
-                    {statusLabel(selectedLoan.status)}
-                  </strong>
+                  <strong>{statusLabel(selectedLoan.status)}</strong>
                 </div>
-
                 <div>
                   <span>Tanggal Jatuh Tempo</span>
-                  <strong>
-                    {formatDate(selectedLoan.due_date)}
-                  </strong>
+                  <strong>{formatDate(selectedLoan.due_date)}</strong>
                 </div>
               </div>
 
@@ -614,18 +649,13 @@ function Admin() {
                     Number(item.returned_quantity || 0);
 
                   return (
-                    <div
-                      className="admin-detail-book"
-                      key={item.id}
-                    >
+                    <div className="admin-detail-book" key={item.id}>
                       <div>
                         <strong>{item.title}</strong>
                         <span>{item.quantity} eksemplar</span>
                       </div>
-
                       <span>
-                        Dikembalikan:{" "}
-                        {item.returned_quantity || 0}
+                        Dikembalikan: {item.returned_quantity || 0}
                       </span>
 
                       {selectedLoan.status === "borrowed" && (
@@ -640,9 +670,7 @@ function Admin() {
 
               <div className="admin-notes">
                 <span>Catatan Anggota</span>
-                <p>
-                  {selectedLoan.notes || "Tidak ada catatan."}
-                </p>
+                <p>{selectedLoan.notes || "Tidak ada catatan."}</p>
               </div>
 
               {/* FORM PENGEMBALIAN */}
@@ -680,7 +708,6 @@ function Admin() {
                                 toggleReturnSelection(item.id)
                               }
                             />
-
                             <span>
                               <strong>{item.title}</strong>
                               <small>
@@ -695,7 +722,6 @@ function Admin() {
                               <label htmlFor={`condition-${item.id}`}>
                                 Kondisi Buku
                               </label>
-
                               <select
                                 id={`condition-${item.id}`}
                                 value={returnConditions[item.id] || "good"}
@@ -729,7 +755,7 @@ function Admin() {
               )}
             </div>
 
-            {/* TOMBOL SETUJUI DAN TOLAK */}
+            {/* SETUJUI DAN TOLAK */}
             {selectedLoan.status === "pending" && (
               <div className="admin-modal-actions">
                 <button
@@ -764,7 +790,6 @@ function Admin() {
                 <label htmlFor="due-date">
                   Tanggal Jatuh Tempo
                 </label>
-
                 <input
                   id="due-date"
                   type="date"
@@ -772,7 +797,6 @@ function Admin() {
                   min={minDueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                 />
-
                 <button
                   className="admin-approve-button"
                   disabled={processingId === selectedLoan.id}
@@ -786,7 +810,7 @@ function Admin() {
               </div>
             )}
 
-            {/* TOMBOL PENGEMBALIAN */}
+            {/* PENGEMBALIAN */}
             {selectedLoan.status === "borrowed" && (
               <div className="admin-modal-actions admin-return-actions">
                 <button

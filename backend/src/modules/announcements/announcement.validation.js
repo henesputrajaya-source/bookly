@@ -1,30 +1,38 @@
 
 import { z } from "zod";
 
-// Validasi pembuatan pengumuman
+// ==========================================
+// VALIDASI PEMBUATAN PENGUMUMAN
+// ==========================================
 export const createAnnouncementSchema = z.object({
   title: z
     .string()
+    .trim()
     .min(5, "Judul minimal 5 karakter")
     .max(200, "Judul maksimal 200 karakter"),
 
   content: z
     .string()
+    .trim()
     .min(10, "Isi pengumuman minimal 10 karakter"),
 
   is_published: z.boolean().optional(),
 });
 
-// Validasi perubahan pengumuman
+// ==========================================
+// VALIDASI PERUBAHAN PENGUMUMAN
+// ==========================================
 export const updateAnnouncementSchema = z.object({
   title: z
     .string()
+    .trim()
     .min(5, "Judul minimal 5 karakter")
     .max(200, "Judul maksimal 200 karakter")
     .optional(),
 
   content: z
     .string()
+    .trim()
     .min(10, "Isi pengumuman minimal 10 karakter")
     .optional(),
 

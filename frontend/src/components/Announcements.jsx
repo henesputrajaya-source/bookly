@@ -1,7 +1,12 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Megaphone, ArrowRight, CalendarDays } from "lucide-react";
+import {
+  Megaphone,
+  ArrowRight,
+  CalendarDays,
+} from "lucide-react";
+
 import api from "../services/api";
 
 function Announcements() {
@@ -10,18 +15,32 @@ function Announcements() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let isMounted = true;
+
     const fetchAnnouncements = async () => {
       try {
         const response = await api.get("/announcements");
-        setAnnouncements(response.data.data || []);
+
+        if (isMounted) {
+          const data = response.data?.data;
+          setAnnouncements(Array.isArray(data) ? data.slice(0, 3) : []);
+        }
       } catch (err) {
-        setError("Pengumuman belum dapat dimuat.");
+        if (isMounted) {
+          setError("Pengumuman belum dapat dimuat.");
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchAnnouncements();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   return (
@@ -32,7 +51,9 @@ function Announcements() {
             <Megaphone size={15} />
             LIBRARY ANNOUNCEMENTS
           </span>
+
           <h2>Informasi Terbaru Perpustakaan.</h2>
+
           <p>
             Simak informasi dan pemberitahuan terbaru
             dari perpustakaan SMA Babussalam.
@@ -45,9 +66,7 @@ function Announcements() {
           Memuat pengumuman...
         </p>
       ) : error ? (
-        <p className="announcements-message">
-          {error}
-        </p>
+        <p className="announcements-message">{error}</p>
       ) : announcements.length === 0 ? (
         <p className="announcements-message">
           Belum ada pengumuman terbaru.
@@ -63,6 +82,7 @@ function Announcements() {
               <div className="announcement-card-content">
                 <span className="announcement-date">
                   <CalendarDays size={14} />
+
                   {item.published_at
                     ? new Date(item.published_at).toLocaleDateString(
                         "id-ID",
@@ -82,6 +102,14 @@ function Announcements() {
                 <span className="announcement-author">
                   Oleh {item.creator_name || "Pengelola Perpustakaan"}
                 </span>
+
+                <Link
+                  to={`/pengumuman/${item.id}`}
+                  className="announcement-read-more"
+                >
+                  Baca selengkapnya
+                  <ArrowRight size={16} />
+                </Link>
               </div>
             </article>
           ))}

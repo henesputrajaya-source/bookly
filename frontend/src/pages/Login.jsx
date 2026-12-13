@@ -272,6 +272,10 @@ function Login() {
             </button>
           </form>
 
+          <p className="register-login-link">
+            Belum memiliki akun? <Link to="/register">Daftar sekarang</Link>
+          </p>
+
           <p className="login-security">
             <LockKeyhole size={15} />
             Akses akun dilindungi oleh autentikasi sistem.

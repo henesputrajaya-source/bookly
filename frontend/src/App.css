@@ -6237,3 +6237,55 @@ a {
     padding: 18px;
   }
 }
+
+
+/* NAVBAR ACTIONS */
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.nav-register {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 20px;
+  border: 1px solid #166534;
+  border-radius: 999px;
+  color: #166534;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.nav-register:hover {
+  color: #ffffff;
+  background: #166534;
+  border-color: #166534;
+}
+
+
+/* LOGIN & REGISTER NAVIGATION LINK */
+.register-login-link {
+  margin: 20px 0 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.register-login-link a {
+  color: #166534;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.register-login-link a:hover {
+  color: #15803d;
+  text-decoration: underline;
+}

@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from "react";
 import "./App.css";
 import "./styles/theme.css";
 
@@ -9,80 +10,139 @@ import {
   Navigate,
 } from "react-router-dom";
 
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Admin from "./pages/Admin";
-
 import ProtectedRoute from "./components/ProtectedRoute";
-import MemberLayout from "./layouts/MemberLayout";
 
-import MemberDashboard from "./pages/member/MemberDashboard";
-import MemberSchedule from "./pages/member/MemberSchedule";
-import MemberAnnouncementPage from "./pages/member/MemberAnnouncementPage";
-import MemberCatalog from "./pages/member/MemberCatalog";
-import MemberLoans from "./pages/member/MemberLoans";
+// ==========================================
+// LAZY LOADING HALAMAN
+// ==========================================
+const Home = lazy(() => import("./pages/Home"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const Admin = lazy(() => import("./pages/Admin"));
 
+const MemberLayout = lazy(
+  () => import("./layouts/MemberLayout")
+);
+
+const MemberDashboard = lazy(
+  () => import("./pages/member/MemberDashboard")
+);
+
+const MemberSchedule = lazy(
+  () => import("./pages/member/MemberSchedule")
+);
+
+const MemberAnnouncementPage = lazy(
+  () => import("./pages/member/MemberAnnouncementPage")
+);
+
+const MemberCatalog = lazy(
+  () => import("./pages/member/MemberCatalog")
+);
+
+const MemberLoans = lazy(
+  () => import("./pages/member/MemberLoans")
+);
+
+const AnnouncementDetail = lazy(
+  () => import("./pages/AnnouncementDetail")
+);
+
+// ==========================================
+// LOADING FALLBACK
+// ==========================================
+function PageLoading() {
+  return (
+    <div
+      style={{
+        minHeight: "60vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "#64748b",
+        fontSize: "14px",
+        fontWeight: 500,
+      }}
+    >
+      Memuat halaman Bookly...
+    </div>
+  );
+}
+
+// ==========================================
+// APPLICATION
+// ==========================================
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* HALAMAN PUBLIK */}
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
+      <Suspense fallback={<PageLoading />}>
+        <Routes>
+          {/* HALAMAN PUBLIK */}
+          <Route path="/" element={<Home />} />
 
-        {/* HALAMAN ANGGOTA */}
-        <Route
-          path="/anggota"
-          element={
-            <ProtectedRoute allowedRole="member">
-              <MemberLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<MemberDashboard />} />
+          <Route path="/login" element={<Login />} />
+
+          <Route path="/register" element={<Register />} />
 
           <Route
-            path="jadwal"
-            element={<MemberSchedule />}
+            path="/pengumuman/:id"
+            element={<AnnouncementDetail />}
           />
 
+          {/* HALAMAN ANGGOTA */}
           <Route
-            path="pengumuman"
-            element={<MemberAnnouncementPage />}
-          />
+            path="/anggota"
+            element={
+              <ProtectedRoute allowedRole="member">
+                <MemberLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<MemberDashboard />} />
 
+            <Route
+              path="jadwal"
+              element={<MemberSchedule />}
+            />
+
+            <Route
+              path="pengumuman"
+              element={<MemberAnnouncementPage />}
+            />
+
+            <Route
+              path="katalog"
+              element={<MemberCatalog />}
+            />
+
+            <Route
+              path="peminjaman"
+              element={<MemberLoans />}
+            />
+
+            <Route
+              path="*"
+              element={<Navigate to="/anggota" replace />}
+            />
+          </Route>
+
+          {/* HALAMAN ADMIN */}
           <Route
-            path="katalog"
-            element={<MemberCatalog />}
+            path="/pengelola"
+            element={
+              <ProtectedRoute allowedRole="admin">
+                <Admin />
+              </ProtectedRoute>
+            }
           />
 
-          <Route
-            path="peminjaman"
-            element={<MemberLoans />}
-          />
-
+          {/* HALAMAN TIDAK DITEMUKAN */}
           <Route
             path="*"
-            element={<Navigate to="/anggota" replace />}
+            element={<Navigate to="/" replace />}
           />
-        </Route>
-
-        {/* HALAMAN ADMIN */}
-        <Route
-          path="/pengelola"
-          element={
-            <ProtectedRoute allowedRole="admin">
-              <Admin />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* HALAMAN TIDAK DITEMUKAN */}
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
-        />
-      </Routes>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

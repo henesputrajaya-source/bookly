@@ -3,6 +3,33 @@ import pool from "../../config/database.js";
 import bcrypt from "bcrypt";
 
 // ==========================================
+// NORMALISASI DATA ANGGOTA
+// ==========================================
+const normalizeUserData = (data) => {
+  const normalized = { ...data };
+
+  if (Object.hasOwn(normalized, "full_name")) {
+    normalized.full_name = normalized.full_name.trim();
+  }
+
+  if (Object.hasOwn(normalized, "email")) {
+    normalized.email = normalized.email.trim().toLowerCase();
+  }
+
+  if (Object.hasOwn(normalized, "student_number")) {
+    normalized.student_number =
+      normalized.student_number?.trim() || null;
+  }
+
+  if (Object.hasOwn(normalized, "class_name")) {
+    normalized.class_name =
+      normalized.class_name?.trim() || null;
+  }
+
+  return normalized;
+};
+
+// ==========================================
 // GET ALL MEMBERS
 // ==========================================
 export const getAllUsers = async () => {
@@ -61,7 +88,12 @@ export const getUserById = async (id) => {
 // CREATE MEMBER
 // ==========================================
 export const createUser = async (data) => {
-  const passwordHash = await bcrypt.hash(data.password, 12);
+  const normalizedData = normalizeUserData(data);
+
+  const passwordHash = await bcrypt.hash(
+    normalizedData.password,
+    12
+  );
 
   try {
     const result = await pool.query(
@@ -88,11 +120,11 @@ export const createUser = async (data) => {
           updated_at
       `,
       [
-        data.full_name,
-        data.email,
+        normalizedData.full_name,
+        normalizedData.email,
         passwordHash,
-        data.student_number ?? null,
-        data.class_name ?? null,
+        normalizedData.student_number,
+        normalizedData.class_name,
       ]
     );
 
@@ -122,6 +154,8 @@ export const createUser = async (data) => {
 // UPDATE MEMBER
 // ==========================================
 export const updateUser = async (id, data) => {
+  const normalizedData = normalizeUserData(data);
+
   const userResult = await pool.query(
     `
       SELECT id, email
@@ -138,7 +172,8 @@ export const updateUser = async (id, data) => {
     throw error;
   }
 
-  if (Object.hasOwn(data, "email")) {
+  // Memeriksa email yang sudah digunakan
+  if (Object.hasOwn(normalizedData, "email")) {
     const existingEmail = await pool.query(
       `
         SELECT id
@@ -146,7 +181,7 @@ export const updateUser = async (id, data) => {
         WHERE email = $1
         AND id != $2
       `,
-      [data.email, id]
+      [normalizedData.email, id]
     );
 
     if (existingEmail.rows.length > 0) {
@@ -169,8 +204,8 @@ export const updateUser = async (id, data) => {
   ];
 
   for (const field of allowedFields) {
-    if (Object.hasOwn(data, field)) {
-      values.push(data[field]);
+    if (Object.hasOwn(normalizedData, field)) {
+      values.push(normalizedData[field]);
       fields.push(`${field} = $${values.length}`);
     }
   }
@@ -262,7 +297,6 @@ export const updateUserStatus = async (id, isActive) => {
 
   return result.rows[0];
 };
-
 
 // ==========================================
 // GET MEMBER LOAN HISTORY

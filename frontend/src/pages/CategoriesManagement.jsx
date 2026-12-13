@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Tags,
   Search,
@@ -17,6 +17,7 @@ function CategoriesManagement() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -28,16 +29,19 @@ function CategoriesManagement() {
   });
 
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
 
   // Mengambil data kategori
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
       const response = await api.get("/categories");
-      setCategories(response.data.data || []);
+      const data = response.data?.data;
+
+      setCategories(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(
         getErrorMessage(err, "Gagal mengambil data kategori.")
@@ -45,15 +49,15 @@ function CategoriesManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchCategories();
-  }, []);
+  }, [fetchCategories]);
 
   // Pencarian kategori
   const filteredCategories = useMemo(() => {
-    const keyword = search.toLowerCase();
+    const keyword = search.trim().toLowerCase();
 
     return categories.filter((category) => {
       return (
@@ -72,6 +76,7 @@ function CategoriesManagement() {
       description: "",
     });
 
+    setFormError("");
     setError("");
     setModalOpen(true);
   };
@@ -85,8 +90,17 @@ function CategoriesManagement() {
       description: category.description || "",
     });
 
+    setFormError("");
     setError("");
     setModalOpen(true);
+  };
+
+  // Menutup modal
+  const closeModal = () => {
+    if (saving) return;
+
+    setModalOpen(false);
+    setFormError("");
   };
 
   // Mengubah input
@@ -97,35 +111,41 @@ function CategoriesManagement() {
       ...previous,
       [name]: value,
     }));
+
+    setFormError("");
   };
 
   // Menyimpan kategori
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (form.name.trim().length < 2) {
-      setError("Nama kategori minimal 2 karakter.");
+    const name = form.name.trim();
+    const description = form.description.trim();
+
+    if (name.length < 2) {
+      setFormError("Nama kategori minimal 2 karakter.");
       return;
     }
 
-    if (form.name.trim().length > 100) {
-      setError("Nama kategori maksimal 100 karakter.");
+    if (name.length > 100) {
+      setFormError("Nama kategori maksimal 100 karakter.");
       return;
     }
 
-    if (form.description.length > 500) {
-      setError("Deskripsi maksimal 500 karakter.");
+    if (description.length > 500) {
+      setFormError("Deskripsi maksimal 500 karakter.");
       return;
     }
 
     try {
       setSaving(true);
+      setFormError("");
       setError("");
       setSuccess("");
 
       const payload = {
-        name: form.name.trim(),
-        description: form.description.trim() || null,
+        name,
+        description: description || null,
       };
 
       if (editingCategory) {
@@ -145,7 +165,7 @@ function CategoriesManagement() {
 
       await fetchCategories();
     } catch (err) {
-      setError(
+      setFormError(
         getErrorMessage(err, "Gagal menyimpan kategori.")
       );
     } finally {
@@ -155,6 +175,8 @@ function CategoriesManagement() {
 
   // Menghapus kategori
   const handleDelete = async (category) => {
+    if (deletingId !== null || saving) return;
+
     const confirmed = window.confirm(
       `Apakah Anda yakin ingin menghapus kategori "${category.name}"?`
     );
@@ -162,6 +184,7 @@ function CategoriesManagement() {
     if (!confirmed) return;
 
     try {
+      setDeletingId(category.id);
       setError("");
       setSuccess("");
 
@@ -172,8 +195,13 @@ function CategoriesManagement() {
       await fetchCategories();
     } catch (err) {
       setError(
-        getErrorMessage(err, "Gagal menghapus kategori. Pastikan kategori tidak sedang digunakan oleh buku.")
+        getErrorMessage(
+          err,
+          "Gagal menghapus kategori. Pastikan kategori tidak sedang digunakan oleh buku."
+        )
       );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -197,6 +225,7 @@ function CategoriesManagement() {
         <button
           className="categories-add-button"
           onClick={openAddModal}
+          disabled={saving || deletingId !== null}
         >
           <Plus size={18} />
           Tambah Kategori
@@ -239,10 +268,10 @@ function CategoriesManagement() {
           <button
             className="categories-refresh-button"
             onClick={fetchCategories}
-            disabled={loading}
+            disabled={loading || deletingId !== null}
           >
             <RefreshCw size={16} />
-            Perbarui
+            {loading ? "Memuat..." : "Perbarui"}
           </button>
         </div>
 
@@ -306,18 +335,15 @@ function CategoriesManagement() {
                       </div>
                     </td>
 
-                    <td>
-                      {category.description || "-"}
-                    </td>
+                    <td>{category.description || "-"}</td>
 
                     <td>
                       <div className="categories-actions">
                         <button
                           className="categories-edit-button"
                           title="Edit kategori"
-                          onClick={() =>
-                            openEditModal(category)
-                          }
+                          onClick={() => openEditModal(category)}
+                          disabled={deletingId !== null}
                         >
                           <Pencil size={16} />
                         </button>
@@ -325,11 +351,14 @@ function CategoriesManagement() {
                         <button
                           className="categories-delete-button"
                           title="Hapus kategori"
-                          onClick={() =>
-                            handleDelete(category)
-                          }
+                          onClick={() => handleDelete(category)}
+                          disabled={deletingId !== null}
                         >
-                          <Trash2 size={16} />
+                          {deletingId === category.id ? (
+                            <RefreshCw size={16} />
+                          ) : (
+                            <Trash2 size={16} />
+                          )}
                         </button>
                       </div>
                     </td>
@@ -345,7 +374,7 @@ function CategoriesManagement() {
       {modalOpen && (
         <div
           className="categories-modal-overlay"
-          onClick={() => setModalOpen(false)}
+          onClick={closeModal}
         >
           <div
             className="categories-modal"
@@ -368,7 +397,8 @@ function CategoriesManagement() {
 
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={closeModal}
+                disabled={saving}
               >
                 <X size={21} />
               </button>
@@ -376,6 +406,12 @@ function CategoriesManagement() {
 
             <form onSubmit={handleSubmit}>
               <div className="categories-modal-body">
+                {formError && (
+                  <div className="categories-alert categories-alert-error">
+                    {formError}
+                  </div>
+                )}
+
                 <div className="categories-form-group">
                   <label htmlFor="category-name">
                     Nama Kategori
@@ -391,6 +427,7 @@ function CategoriesManagement() {
                     onChange={handleChange}
                     maxLength={100}
                     required
+                    disabled={saving}
                   />
 
                   <small>
@@ -411,6 +448,7 @@ function CategoriesManagement() {
                     onChange={handleChange}
                     maxLength={500}
                     rows={4}
+                    disabled={saving}
                   />
 
                   <small>
@@ -423,7 +461,7 @@ function CategoriesManagement() {
                 <button
                   type="button"
                   className="categories-cancel-button"
-                  onClick={() => setModalOpen(false)}
+                  onClick={closeModal}
                   disabled={saving}
                 >
                   Batal

@@ -26,6 +26,8 @@ import userRoutes from "./modules/users/user.routes.js";
 
 import notificationRoutes from "./modules/notifications/notification.routes.js";
 
+import reportRoutes from "./modules/reports/report.routes.js";
+
 const app = express();
 
 app.use(helmet());
@@ -74,6 +76,8 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/users", userRoutes);
 
 app.use("/api/notifications", notificationRoutes);
+
+app.use("/api/reports", reportRoutes);
 
 // Middleware 404
 app.use(notFound);

@@ -31,12 +31,15 @@ function BooksManagement() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingBook, setEditingBook] = useState(null);
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const currentYear = new Date().getFullYear();
 
   // Mengambil data buku dan kategori
   const fetchData = async () => {
@@ -50,11 +53,23 @@ function BooksManagement() {
           api.get("/categories"),
         ]);
 
-      setBooks(bookResponse.data.data || []);
-      setCategories(categoryResponse.data.data || []);
+      setBooks(
+        Array.isArray(bookResponse.data?.data)
+          ? bookResponse.data.data
+          : []
+      );
+
+      setCategories(
+        Array.isArray(categoryResponse.data?.data)
+          ? categoryResponse.data.data
+          : []
+      );
     } catch (err) {
       setError(
-        getErrorMessage(err, "Gagal mengambil data buku dan kategori.")
+        getErrorMessage(
+          err,
+          "Gagal mengambil data buku dan kategori."
+        )
       );
     } finally {
       setLoading(false);
@@ -102,9 +117,9 @@ function BooksManagement() {
       title: book.title || "",
       author: book.author || "",
       publisher: book.publisher || "",
-      publication_year: book.publication_year || "",
+      publication_year: book.publication_year ?? "",
       isbn: book.isbn || "",
-      category_id: book.category_id || "",
+      category_id: book.category_id ?? "",
       total_stock: book.total_stock ?? 1,
       shelf_location: book.shelf_location || "",
       description: book.description || "",
@@ -115,9 +130,45 @@ function BooksManagement() {
     setModalOpen(true);
   };
 
+  // Menutup modal
+  const closeModal = () => {
+    if (saving) return;
+
+    setModalOpen(false);
+    setError("");
+  };
+
   // Menyimpan buku
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (saving) return;
+
+    const totalStock = Number(form.total_stock);
+    const categoryId = Number(form.category_id);
+    const publicationYear = form.publication_year
+      ? Number(form.publication_year)
+      : null;
+
+    if (!Number.isInteger(totalStock) || totalStock < 0) {
+      setError("Stok harus berupa bilangan bulat dan tidak boleh negatif.");
+      return;
+    }
+
+    if (!Number.isInteger(categoryId) || categoryId <= 0) {
+      setError("Silakan pilih kategori buku.");
+      return;
+    }
+
+    if (
+      publicationYear !== null &&
+      (!Number.isInteger(publicationYear) ||
+        publicationYear < 1000 ||
+        publicationYear > currentYear + 1)
+    ) {
+      setError("Tahun terbit tidak valid.");
+      return;
+    }
 
     try {
       setSaving(true);
@@ -128,14 +179,10 @@ function BooksManagement() {
         title: form.title.trim(),
         author: form.author.trim(),
         publisher: form.publisher.trim() || null,
-        publication_year: form.publication_year
-          ? Number(form.publication_year)
-          : null,
+        publication_year: publicationYear,
         isbn: form.isbn.trim() || null,
-        category_id: form.category_id
-          ? Number(form.category_id)
-          : null,
-        total_stock: Number(form.total_stock),
+        category_id: categoryId,
+        total_stock: totalStock,
         shelf_location: form.shelf_location.trim() || null,
         description: form.description.trim() || null,
         cover_url: form.cover_url.trim() || null,
@@ -165,6 +212,8 @@ function BooksManagement() {
 
   // Menghapus buku
   const handleDelete = async (book) => {
+    if (deletingId !== null) return;
+
     const confirmed = window.confirm(
       `Apakah kamu yakin ingin menghapus buku "${book.title}"?`
     );
@@ -172,6 +221,7 @@ function BooksManagement() {
     if (!confirmed) return;
 
     try {
+      setDeletingId(book.id);
       setError("");
       setSuccess("");
 
@@ -183,6 +233,8 @@ function BooksManagement() {
       setError(
         getErrorMessage(err, "Gagal menghapus buku.")
       );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -200,8 +252,10 @@ function BooksManagement() {
         </div>
 
         <button
+          type="button"
           className="books-add-button"
           onClick={openCreateModal}
+          disabled={saving || deletingId !== null}
         >
           <Plus size={18} />
           Tambah Buku
@@ -224,13 +278,16 @@ function BooksManagement() {
         <div className="books-summary-icon">
           <BookOpen size={24} />
         </div>
+
         <div>
           <span>Total Judul Buku</span>
           <h2>{books.length}</h2>
         </div>
+
         <div className="books-summary-icon">
           <Package size={24} />
         </div>
+
         <div>
           <span>Total Stok Buku</span>
           <h2>
@@ -246,6 +303,7 @@ function BooksManagement() {
       <div className="books-toolbar">
         <div className="books-search">
           <Search size={18} />
+
           <input
             type="text"
             placeholder="Cari judul, penulis, atau ISBN..."
@@ -255,12 +313,16 @@ function BooksManagement() {
         </div>
 
         <button
+          type="button"
           className="books-refresh-button"
           onClick={fetchData}
-          disabled={loading}
+          disabled={loading || saving || deletingId !== null}
         >
-          <RefreshCw size={17} />
-          Perbarui
+          <RefreshCw
+            size={17}
+            className={loading ? "animate-spin" : ""}
+          />
+          {loading ? "Memuat..." : "Perbarui"}
         </button>
       </div>
 
@@ -321,6 +383,7 @@ function BooksManagement() {
                     <strong>
                       {book.available_stock ?? 0}
                     </strong>
+
                     <span className="books-stock-total">
                       {" "}/ {book.total_stock ?? 0}
                     </span>
@@ -329,19 +392,27 @@ function BooksManagement() {
                   <td>
                     <div className="books-actions">
                       <button
+                        type="button"
                         className="books-edit-button"
                         title="Edit buku"
+                        disabled={deletingId !== null}
                         onClick={() => openEditModal(book)}
                       >
                         <Pencil size={16} />
                       </button>
 
                       <button
+                        type="button"
                         className="books-delete-button"
                         title="Hapus buku"
+                        disabled={deletingId !== null}
                         onClick={() => handleDelete(book)}
                       >
-                        <Trash2 size={16} />
+                        {deletingId === book.id ? (
+                          <RefreshCw size={16} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={16} />
+                        )}
                       </button>
                     </div>
                   </td>
@@ -355,7 +426,7 @@ function BooksManagement() {
       {modalOpen && (
         <div
           className="books-modal-overlay"
-          onClick={() => setModalOpen(false)}
+          onClick={closeModal}
         >
           <div
             className="books-modal"
@@ -371,7 +442,9 @@ function BooksManagement() {
 
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={closeModal}
+                disabled={saving}
+                aria-label="Tutup formulir"
               >
                 <X />
               </button>
@@ -386,6 +459,7 @@ function BooksManagement() {
                     value={form.title}
                     onChange={handleChange}
                     required
+                    minLength={2}
                     maxLength={200}
                     placeholder="Masukkan judul buku"
                   />
@@ -398,6 +472,7 @@ function BooksManagement() {
                     value={form.author}
                     onChange={handleChange}
                     required
+                    minLength={2}
                     maxLength={150}
                     placeholder="Nama penulis"
                   />
@@ -409,6 +484,7 @@ function BooksManagement() {
                     name="publisher"
                     value={form.publisher}
                     onChange={handleChange}
+                    maxLength={150}
                     placeholder="Nama penerbit"
                   />
                 </div>
@@ -421,7 +497,8 @@ function BooksManagement() {
                     value={form.publication_year}
                     onChange={handleChange}
                     min="1000"
-                    max="2100"
+                    max={currentYear + 1}
+                    step="1"
                     placeholder="Contoh: 2024"
                   />
                 </div>
@@ -432,18 +509,21 @@ function BooksManagement() {
                     name="isbn"
                     value={form.isbn}
                     onChange={handleChange}
+                    maxLength={20}
                     placeholder="Nomor ISBN"
                   />
                 </div>
 
                 <div className="books-form-field">
-                  <label>Kategori</label>
+                  <label>Kategori *</label>
                   <select
                     name="category_id"
                     value={form.category_id}
                     onChange={handleChange}
+                    required
                   >
                     <option value="">Pilih kategori</option>
+
                     {categories.map((category) => (
                       <option
                         key={category.id}
@@ -463,8 +543,10 @@ function BooksManagement() {
                     value={form.total_stock}
                     onChange={handleChange}
                     min="0"
+                    step="1"
                     required
                   />
+
                   {editingBook && (
                     <small>
                       Stok tersedia saat ini:{" "}
@@ -479,6 +561,7 @@ function BooksManagement() {
                     name="shelf_location"
                     value={form.shelf_location}
                     onChange={handleChange}
+                    maxLength={100}
                     placeholder="Contoh: Rak A-01"
                   />
                 </div>
@@ -506,11 +589,17 @@ function BooksManagement() {
                 </div>
               </div>
 
+              {error && (
+                <div className="books-alert books-alert-error">
+                  {error}
+                </div>
+              )}
+
               <div className="books-form-actions">
                 <button
                   type="button"
                   className="books-cancel-button"
-                  onClick={() => setModalOpen(false)}
+                  onClick={closeModal}
                   disabled={saving}
                 >
                   Batal

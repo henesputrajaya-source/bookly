@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Users,
   UserCheck,
@@ -27,25 +27,32 @@ function UsersManagement() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [updatingStatusId, setUpdatingStatusId] = useState(null);
+
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [form, setForm] = useState(initialForm);
+
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
 
   const [historyUser, setHistoryUser] = useState(null);
   const [loanHistory, setLoanHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState("");
 
   // Mengambil data anggota
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
       const response = await api.get("/users");
-      setUsers(response.data.data || []);
+      const data = response.data?.data;
+
+      setUsers(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(
         getErrorMessage(err, "Gagal mengambil data anggota.")
@@ -53,27 +60,30 @@ function UsersManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+  }, [fetchUsers]);
 
   // Pencarian anggota
-  const filteredUsers = users.filter((user) => {
-    const keyword = search.toLowerCase();
+  const filteredUsers = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
 
-    return (
-      (user.full_name || "").toLowerCase().includes(keyword) ||
-      (user.email || "").toLowerCase().includes(keyword) ||
-      (user.student_number || "").toLowerCase().includes(keyword) ||
-      (user.class_name || "").toLowerCase().includes(keyword)
-    );
-  });
+    return users.filter((user) => {
+      return (
+        (user.full_name || "").toLowerCase().includes(keyword) ||
+        (user.email || "").toLowerCase().includes(keyword) ||
+        String(user.student_number || "").toLowerCase().includes(keyword) ||
+        (user.class_name || "").toLowerCase().includes(keyword)
+      );
+    });
+  }, [users, search]);
 
-  const activeUsers = users.filter(
-    (user) => user.is_active
-  ).length;
+  const activeUsers = useMemo(
+    () => users.filter((user) => user.is_active).length,
+    [users]
+  );
 
   // Mengubah nilai form
   const handleChange = (e) => {
@@ -83,12 +93,15 @@ function UsersManagement() {
       ...previous,
       [name]: value,
     }));
+
+    setFormError("");
   };
 
   // Membuka modal tambah anggota
   const openCreateModal = () => {
     setEditingUser(null);
     setForm(initialForm);
+    setFormError("");
     setError("");
     setModalOpen(true);
   };
@@ -105,24 +118,74 @@ function UsersManagement() {
       class_name: user.class_name || "",
     });
 
+    setFormError("");
     setError("");
     setModalOpen(true);
   };
 
+  // Menutup modal
   const closeModal = () => {
     if (saving) return;
 
     setModalOpen(false);
     setEditingUser(null);
     setForm(initialForm);
+    setFormError("");
+  };
+
+  // Validasi form
+  const validateForm = () => {
+    const fullName = form.full_name.trim();
+    const email = form.email.trim();
+    const password = form.password;
+
+    if (fullName.length < 3 || fullName.length > 100) {
+      return "Nama lengkap harus terdiri dari 3–100 karakter.";
+    }
+
+    if (email.length > 150) {
+      return "Email maksimal 150 karakter.";
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email)) {
+      return "Format email tidak valid.";
+    }
+
+    if (!editingUser) {
+      if (password.length < 8 || password.length > 72) {
+        return "Password harus terdiri dari 8–72 karakter.";
+      }
+    }
+
+    if (form.student_number.trim().length > 30) {
+      return "Nomor induk maksimal 30 karakter.";
+    }
+
+    if (form.class_name.trim().length > 50) {
+      return "Nama kelas maksimal 50 karakter.";
+    }
+
+    return "";
   };
 
   // Menyimpan anggota
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (saving) return;
+
+    const validationError = validateForm();
+
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
     try {
       setSaving(true);
+      setFormError("");
       setError("");
       setSuccess("");
 
@@ -141,6 +204,7 @@ function UsersManagement() {
           ...payload,
           password: form.password,
         });
+
         setSuccess("Anggota baru berhasil ditambahkan.");
       }
 
@@ -150,7 +214,7 @@ function UsersManagement() {
 
       await fetchUsers();
     } catch (err) {
-      setError(
+      setFormError(
         getErrorMessage(err, "Gagal menyimpan data anggota.")
       );
     } finally {
@@ -160,6 +224,8 @@ function UsersManagement() {
 
   // Mengaktifkan atau menonaktifkan akun
   const handleToggleStatus = async (user) => {
+    if (updatingStatusId !== null || saving) return;
+
     const nextStatus = !user.is_active;
 
     const confirmed = window.confirm(
@@ -171,6 +237,7 @@ function UsersManagement() {
     if (!confirmed) return;
 
     try {
+      setUpdatingStatusId(user.id);
       setError("");
       setSuccess("");
 
@@ -189,36 +256,54 @@ function UsersManagement() {
       setError(
         getErrorMessage(err, "Gagal mengubah status anggota.")
       );
+    } finally {
+      setUpdatingStatusId(null);
     }
   };
 
   // Mengambil riwayat peminjaman
   const showLoanHistory = async (user) => {
+    if (loadingHistory) return;
+
+    setHistoryUser(user);
+    setLoanHistory([]);
+    setHistoryError("");
+    setLoadingHistory(true);
+
     try {
-      setHistoryUser(user);
-      setLoanHistory([]);
-      setLoadingHistory(true);
-      setError("");
+      const response = await api.get(`/users/${user.id}/loans`);
+      const data = response.data?.data;
 
-      const response = await api.get(
-        `/users/${user.id}/loans`
+      setLoanHistory(
+        Array.isArray(data?.loans) ? data.loans : []
       );
-
-      setLoanHistory(response.data.data?.loans || []);
     } catch (err) {
-      setError(
+      setHistoryError(
         getErrorMessage(err, "Gagal mengambil riwayat peminjaman.")
       );
-      setHistoryUser(null);
     } finally {
       setLoadingHistory(false);
     }
   };
 
+  // Menutup modal riwayat
+  const closeHistory = () => {
+    if (loadingHistory) return;
+
+    setHistoryUser(null);
+    setLoanHistory([]);
+    setHistoryError("");
+  };
+
+  // Format tanggal
   const formatDate = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleDateString("id-ID", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "-";
+
+    return parsedDate.toLocaleDateString("id-ID", {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -233,7 +318,9 @@ function UsersManagement() {
           <span className="users-eyebrow">
             PENGELOLAAN ANGGOTA
           </span>
+
           <h1>Manajemen Anggota</h1>
+
           <p>
             Kelola data dan status akun anggota perpustakaan SMA
             Babussalam.
@@ -243,6 +330,7 @@ function UsersManagement() {
         <button
           className="users-add-button"
           onClick={openCreateModal}
+          disabled={saving || updatingStatusId !== null}
         >
           <Plus size={18} />
           Tambah Anggota
@@ -287,6 +375,7 @@ function UsersManagement() {
       <div className="users-toolbar">
         <div className="users-search">
           <Search size={18} />
+
           <input
             type="text"
             placeholder="Cari nama, email, nomor induk, atau kelas..."
@@ -298,10 +387,10 @@ function UsersManagement() {
         <button
           className="users-refresh-button"
           onClick={fetchUsers}
-          disabled={loading}
+          disabled={loading || updatingStatusId !== null}
         >
           <RefreshCw size={17} />
-          Perbarui
+          {loading ? "Memuat..." : "Perbarui"}
         </button>
       </div>
 
@@ -313,7 +402,9 @@ function UsersManagement() {
       ) : filteredUsers.length === 0 ? (
         <div className="users-empty">
           <Users size={38} />
+
           <h3>Anggota tidak ditemukan</h3>
+
           <p>
             Coba kata kunci lain atau tambahkan anggota baru.
           </p>
@@ -338,9 +429,7 @@ function UsersManagement() {
                   <td>
                     <div className="users-table-info">
                       <div className="users-avatar">
-                        {user.full_name
-                          ?.charAt(0)
-                          .toUpperCase()}
+                        {user.full_name?.charAt(0).toUpperCase()}
                       </div>
 
                       <div>
@@ -371,6 +460,7 @@ function UsersManagement() {
                         className="users-edit-button"
                         title="Edit anggota"
                         onClick={() => openEditModal(user)}
+                        disabled={updatingStatusId !== null}
                       >
                         <Pencil size={16} />
                       </button>
@@ -387,8 +477,11 @@ function UsersManagement() {
                             : "Aktifkan akun"
                         }
                         onClick={() => handleToggleStatus(user)}
+                        disabled={updatingStatusId !== null}
                       >
-                        {user.is_active ? (
+                        {updatingStatusId === user.id ? (
+                          <RefreshCw size={16} />
+                        ) : user.is_active ? (
                           <UserX size={16} />
                         ) : (
                           <UserCheck size={16} />
@@ -399,6 +492,7 @@ function UsersManagement() {
                         className="users-history-button"
                         title="Riwayat peminjaman"
                         onClick={() => showLoanHistory(user)}
+                        disabled={loadingHistory}
                       >
                         <History size={16} />
                       </button>
@@ -428,12 +522,17 @@ function UsersManagement() {
             <div className="books-modal-header">
               <div>
                 <span>FORMULIR ANGGOTA</span>
+
                 <h2>
                   {editingUser ? "Edit Anggota" : "Tambah Anggota"}
                 </h2>
               </div>
 
-              <button type="button" onClick={closeModal}>
+              <button
+                type="button"
+                onClick={closeModal}
+                disabled={saving}
+              >
                 <X />
               </button>
             </div>
@@ -442,6 +541,7 @@ function UsersManagement() {
               <div className="books-form-grid">
                 <div className="books-form-field full">
                   <label>Nama Lengkap *</label>
+
                   <input
                     name="full_name"
                     value={form.full_name}
@@ -449,12 +549,14 @@ function UsersManagement() {
                     minLength={3}
                     maxLength={100}
                     required
+                    disabled={saving}
                     placeholder="Masukkan nama lengkap"
                   />
                 </div>
 
                 <div className="books-form-field full">
                   <label>Email *</label>
+
                   <input
                     type="email"
                     name="email"
@@ -462,6 +564,7 @@ function UsersManagement() {
                     onChange={handleChange}
                     maxLength={150}
                     required
+                    disabled={saving}
                     placeholder="nama@email.com"
                   />
                 </div>
@@ -469,6 +572,7 @@ function UsersManagement() {
                 {!editingUser && (
                   <div className="books-form-field full">
                     <label>Password *</label>
+
                     <input
                       type="password"
                       name="password"
@@ -477,6 +581,7 @@ function UsersManagement() {
                       minLength={8}
                       maxLength={72}
                       required
+                      disabled={saving}
                       placeholder="Minimal 8 karakter"
                     />
                   </div>
@@ -484,30 +589,34 @@ function UsersManagement() {
 
                 <div className="books-form-field">
                   <label>Nomor Induk</label>
+
                   <input
                     name="student_number"
                     value={form.student_number}
                     onChange={handleChange}
                     maxLength={30}
+                    disabled={saving}
                     placeholder="Nomor induk siswa"
                   />
                 </div>
 
                 <div className="books-form-field">
                   <label>Kelas</label>
+
                   <input
                     name="class_name"
                     value={form.class_name}
                     onChange={handleChange}
                     maxLength={50}
+                    disabled={saving}
                     placeholder="Contoh: XII IPA 1"
                   />
                 </div>
               </div>
 
-              {error && (
+              {formError && (
                 <div className="users-alert users-alert-error users-modal-error">
-                  {error}
+                  {formError}
                 </div>
               )}
 
@@ -542,7 +651,7 @@ function UsersManagement() {
       {historyUser && (
         <div
           className="books-modal-overlay"
-          onClick={() => setHistoryUser(null)}
+          onClick={closeHistory}
         >
           <div
             className="books-modal users-history-modal"
@@ -556,7 +665,8 @@ function UsersManagement() {
 
               <button
                 type="button"
-                onClick={() => setHistoryUser(null)}
+                onClick={closeHistory}
+                disabled={loadingHistory}
               >
                 <X />
               </button>
@@ -569,6 +679,7 @@ function UsersManagement() {
 
               <div>
                 <strong>{historyUser.full_name}</strong>
+
                 <span>
                   <Mail size={13} />
                   {historyUser.email}
@@ -580,10 +691,16 @@ function UsersManagement() {
               <div className="users-empty">
                 Memuat riwayat peminjaman...
               </div>
+            ) : historyError ? (
+              <div className="users-alert users-alert-error">
+                {historyError}
+              </div>
             ) : loanHistory.length === 0 ? (
               <div className="users-empty">
                 <History size={34} />
+
                 <h3>Belum ada peminjaman</h3>
+
                 <p>
                   Anggota ini belum memiliki riwayat peminjaman.
                 </p>
@@ -624,7 +741,8 @@ function UsersManagement() {
             <div className="books-form-actions">
               <button
                 className="books-cancel-button"
-                onClick={() => setHistoryUser(null)}
+                onClick={closeHistory}
+                disabled={loadingHistory}
               >
                 Tutup
               </button>
