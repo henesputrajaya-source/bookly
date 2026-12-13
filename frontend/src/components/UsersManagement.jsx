@@ -1,0 +1,639 @@
+
+import { useEffect, useState } from "react";
+import {
+  Users,
+  UserCheck,
+  Search,
+  Plus,
+  Pencil,
+  UserX,
+  History,
+  X,
+  RefreshCw,
+  Mail,
+} from "lucide-react";
+import api from "../services/api";
+import { getErrorMessage } from "../utils/errors";
+
+const initialForm = {
+  full_name: "",
+  email: "",
+  password: "",
+  student_number: "",
+  class_name: "",
+};
+
+function UsersManagement() {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [form, setForm] = useState(initialForm);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const [historyUser, setHistoryUser] = useState(null);
+  const [loanHistory, setLoanHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  // Mengambil data anggota
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await api.get("/users");
+      setUsers(response.data.data || []);
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Gagal mengambil data anggota.")
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  // Pencarian anggota
+  const filteredUsers = users.filter((user) => {
+    const keyword = search.toLowerCase();
+
+    return (
+      (user.full_name || "").toLowerCase().includes(keyword) ||
+      (user.email || "").toLowerCase().includes(keyword) ||
+      (user.student_number || "").toLowerCase().includes(keyword) ||
+      (user.class_name || "").toLowerCase().includes(keyword)
+    );
+  });
+
+  const activeUsers = users.filter(
+    (user) => user.is_active
+  ).length;
+
+  // Mengubah nilai form
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  // Membuka modal tambah anggota
+  const openCreateModal = () => {
+    setEditingUser(null);
+    setForm(initialForm);
+    setError("");
+    setModalOpen(true);
+  };
+
+  // Membuka modal edit anggota
+  const openEditModal = (user) => {
+    setEditingUser(user);
+
+    setForm({
+      full_name: user.full_name || "",
+      email: user.email || "",
+      password: "",
+      student_number: user.student_number || "",
+      class_name: user.class_name || "",
+    });
+
+    setError("");
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    if (saving) return;
+
+    setModalOpen(false);
+    setEditingUser(null);
+    setForm(initialForm);
+  };
+
+  // Menyimpan anggota
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      setSaving(true);
+      setError("");
+      setSuccess("");
+
+      const payload = {
+        full_name: form.full_name.trim(),
+        email: form.email.trim(),
+        student_number: form.student_number.trim() || null,
+        class_name: form.class_name.trim() || null,
+      };
+
+      if (editingUser) {
+        await api.put(`/users/${editingUser.id}`, payload);
+        setSuccess("Data anggota berhasil diperbarui.");
+      } else {
+        await api.post("/users", {
+          ...payload,
+          password: form.password,
+        });
+        setSuccess("Anggota baru berhasil ditambahkan.");
+      }
+
+      setModalOpen(false);
+      setEditingUser(null);
+      setForm(initialForm);
+
+      await fetchUsers();
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Gagal menyimpan data anggota.")
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Mengaktifkan atau menonaktifkan akun
+  const handleToggleStatus = async (user) => {
+    const nextStatus = !user.is_active;
+
+    const confirmed = window.confirm(
+      `Apakah kamu yakin ingin ${
+        nextStatus ? "mengaktifkan" : "menonaktifkan"
+      } akun ${user.full_name}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setError("");
+      setSuccess("");
+
+      await api.patch(`/users/${user.id}/status`, {
+        is_active: nextStatus,
+      });
+
+      setSuccess(
+        `Akun ${user.full_name} berhasil ${
+          nextStatus ? "diaktifkan" : "dinonaktifkan"
+        }.`
+      );
+
+      await fetchUsers();
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Gagal mengubah status anggota.")
+      );
+    }
+  };
+
+  // Mengambil riwayat peminjaman
+  const showLoanHistory = async (user) => {
+    try {
+      setHistoryUser(user);
+      setLoanHistory([]);
+      setLoadingHistory(true);
+      setError("");
+
+      const response = await api.get(
+        `/users/${user.id}/loans`
+      );
+
+      setLoanHistory(response.data.data?.loans || []);
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Gagal mengambil riwayat peminjaman.")
+      );
+      setHistoryUser(null);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "-";
+
+    return new Date(date).toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  return (
+    <div className="users-management">
+      {/* HEADER */}
+      <div className="users-management-heading">
+        <div>
+          <span className="users-eyebrow">
+            PENGELOLAAN ANGGOTA
+          </span>
+          <h1>Manajemen Anggota</h1>
+          <p>
+            Kelola data dan status akun anggota perpustakaan SMA
+            Babussalam.
+          </p>
+        </div>
+
+        <button
+          className="users-add-button"
+          onClick={openCreateModal}
+        >
+          <Plus size={18} />
+          Tambah Anggota
+        </button>
+      </div>
+
+      {/* NOTIFIKASI */}
+      {error && (
+        <div className="users-alert users-alert-error">
+          {error}
+        </div>
+      )}
+
+      {success && (
+        <div className="users-alert users-alert-success">
+          {success}
+        </div>
+      )}
+
+      {/* RINGKASAN */}
+      <div className="users-summary">
+        <div className="users-summary-icon">
+          <Users size={24} />
+        </div>
+
+        <div className="users-summary-item">
+          <span>Total Anggota</span>
+          <h2>{users.length}</h2>
+        </div>
+
+        <div className="users-summary-icon active">
+          <UserCheck size={24} />
+        </div>
+
+        <div className="users-summary-item">
+          <span>Anggota Aktif</span>
+          <h2>{activeUsers}</h2>
+        </div>
+      </div>
+
+      {/* PENCARIAN */}
+      <div className="users-toolbar">
+        <div className="users-search">
+          <Search size={18} />
+          <input
+            type="text"
+            placeholder="Cari nama, email, nomor induk, atau kelas..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <button
+          className="users-refresh-button"
+          onClick={fetchUsers}
+          disabled={loading}
+        >
+          <RefreshCw size={17} />
+          Perbarui
+        </button>
+      </div>
+
+      {/* TABEL ANGGOTA */}
+      {loading ? (
+        <div className="users-empty">
+          Memuat data anggota...
+        </div>
+      ) : filteredUsers.length === 0 ? (
+        <div className="users-empty">
+          <Users size={38} />
+          <h3>Anggota tidak ditemukan</h3>
+          <p>
+            Coba kata kunci lain atau tambahkan anggota baru.
+          </p>
+        </div>
+      ) : (
+        <div className="users-table-wrapper">
+          <table className="users-table">
+            <thead>
+              <tr>
+                <th>Informasi Anggota</th>
+                <th>Nomor Induk</th>
+                <th>Kelas</th>
+                <th>Status</th>
+                <th>Terdaftar</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {filteredUsers.map((user) => (
+                <tr key={user.id}>
+                  <td>
+                    <div className="users-table-info">
+                      <div className="users-avatar">
+                        {user.full_name
+                          ?.charAt(0)
+                          .toUpperCase()}
+                      </div>
+
+                      <div>
+                        <strong>{user.full_name}</strong>
+                        <span>{user.email}</span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>{user.student_number || "-"}</td>
+                  <td>{user.class_name || "-"}</td>
+
+                  <td>
+                    <span
+                      className={`users-status ${
+                        user.is_active ? "active" : "inactive"
+                      }`}
+                    >
+                      {user.is_active ? "Aktif" : "Nonaktif"}
+                    </span>
+                  </td>
+
+                  <td>{formatDate(user.created_at)}</td>
+
+                  <td>
+                    <div className="users-actions">
+                      <button
+                        className="users-edit-button"
+                        title="Edit anggota"
+                        onClick={() => openEditModal(user)}
+                      >
+                        <Pencil size={16} />
+                      </button>
+
+                      <button
+                        className={
+                          user.is_active
+                            ? "users-deactivate-button"
+                            : "users-activate-button"
+                        }
+                        title={
+                          user.is_active
+                            ? "Nonaktifkan akun"
+                            : "Aktifkan akun"
+                        }
+                        onClick={() => handleToggleStatus(user)}
+                      >
+                        {user.is_active ? (
+                          <UserX size={16} />
+                        ) : (
+                          <UserCheck size={16} />
+                        )}
+                      </button>
+
+                      <button
+                        className="users-history-button"
+                        title="Riwayat peminjaman"
+                        onClick={() => showLoanHistory(user)}
+                      >
+                        <History size={16} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <p className="users-count">
+        Menampilkan {filteredUsers.length} dari {users.length} anggota.
+      </p>
+
+      {/* MODAL TAMBAH DAN EDIT */}
+      {modalOpen && (
+        <div
+          className="books-modal-overlay"
+          onClick={closeModal}
+        >
+          <div
+            className="books-modal users-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="books-modal-header">
+              <div>
+                <span>FORMULIR ANGGOTA</span>
+                <h2>
+                  {editingUser ? "Edit Anggota" : "Tambah Anggota"}
+                </h2>
+              </div>
+
+              <button type="button" onClick={closeModal}>
+                <X />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+              <div className="books-form-grid">
+                <div className="books-form-field full">
+                  <label>Nama Lengkap *</label>
+                  <input
+                    name="full_name"
+                    value={form.full_name}
+                    onChange={handleChange}
+                    minLength={3}
+                    maxLength={100}
+                    required
+                    placeholder="Masukkan nama lengkap"
+                  />
+                </div>
+
+                <div className="books-form-field full">
+                  <label>Email *</label>
+                  <input
+                    type="email"
+                    name="email"
+                    value={form.email}
+                    onChange={handleChange}
+                    maxLength={150}
+                    required
+                    placeholder="nama@email.com"
+                  />
+                </div>
+
+                {!editingUser && (
+                  <div className="books-form-field full">
+                    <label>Password *</label>
+                    <input
+                      type="password"
+                      name="password"
+                      value={form.password}
+                      onChange={handleChange}
+                      minLength={8}
+                      maxLength={72}
+                      required
+                      placeholder="Minimal 8 karakter"
+                    />
+                  </div>
+                )}
+
+                <div className="books-form-field">
+                  <label>Nomor Induk</label>
+                  <input
+                    name="student_number"
+                    value={form.student_number}
+                    onChange={handleChange}
+                    maxLength={30}
+                    placeholder="Nomor induk siswa"
+                  />
+                </div>
+
+                <div className="books-form-field">
+                  <label>Kelas</label>
+                  <input
+                    name="class_name"
+                    value={form.class_name}
+                    onChange={handleChange}
+                    maxLength={50}
+                    placeholder="Contoh: XII IPA 1"
+                  />
+                </div>
+              </div>
+
+              {error && (
+                <div className="users-alert users-alert-error users-modal-error">
+                  {error}
+                </div>
+              )}
+
+              <div className="books-form-actions">
+                <button
+                  type="button"
+                  className="books-cancel-button"
+                  onClick={closeModal}
+                  disabled={saving}
+                >
+                  Batal
+                </button>
+
+                <button
+                  type="submit"
+                  className="books-save-button"
+                  disabled={saving}
+                >
+                  {saving
+                    ? "Menyimpan..."
+                    : editingUser
+                      ? "Simpan Perubahan"
+                      : "Tambah Anggota"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL RIWAYAT PEMINJAMAN */}
+      {historyUser && (
+        <div
+          className="books-modal-overlay"
+          onClick={() => setHistoryUser(null)}
+        >
+          <div
+            className="books-modal users-history-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="books-modal-header">
+              <div>
+                <span>AKTIVITAS ANGGOTA</span>
+                <h2>Riwayat Peminjaman</h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setHistoryUser(null)}
+              >
+                <X />
+              </button>
+            </div>
+
+            <div className="users-history-profile">
+              <div className="users-avatar large">
+                {historyUser.full_name?.charAt(0).toUpperCase()}
+              </div>
+
+              <div>
+                <strong>{historyUser.full_name}</strong>
+                <span>
+                  <Mail size={13} />
+                  {historyUser.email}
+                </span>
+              </div>
+            </div>
+
+            {loadingHistory ? (
+              <div className="users-empty">
+                Memuat riwayat peminjaman...
+              </div>
+            ) : loanHistory.length === 0 ? (
+              <div className="users-empty">
+                <History size={34} />
+                <h3>Belum ada peminjaman</h3>
+                <p>
+                  Anggota ini belum memiliki riwayat peminjaman.
+                </p>
+              </div>
+            ) : (
+              <div className="users-history-list">
+                {loanHistory.map((loan) => (
+                  <div
+                    className="users-history-item"
+                    key={loan.id}
+                  >
+                    <div className="users-history-item-top">
+                      <strong>{loan.loan_code}</strong>
+                      <span>{loan.status}</span>
+                    </div>
+
+                    <div className="users-history-details">
+                      <div>
+                        <span>Tanggal Pinjam</span>
+                        <strong>{formatDate(loan.loan_date)}</strong>
+                      </div>
+
+                      <div>
+                        <span>Jatuh Tempo</span>
+                        <strong>{formatDate(loan.due_date)}</strong>
+                      </div>
+
+                      <div>
+                        <span>Total Buku</span>
+                        <strong>{loan.total_items} buku</strong>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="books-form-actions">
+              <button
+                className="books-cancel-button"
+                onClick={() => setHistoryUser(null)}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default UsersManagement;
