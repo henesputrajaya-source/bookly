@@ -7,14 +7,19 @@ import {
 
 import { createActivityLog } from "../activity-logs/activity-log.service.js";
 
-import fs from "fs/promises";
-import path from "path";
+import { put, del } from "@vercel/blob";
+import { randomUUID } from "crypto";
 
-const uploadDirectory = path.resolve(
-  process.cwd(),
-  "uploads",
-  "profiles"
-);
+const extensionByMime = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
+// Foto yang tersimpan di Vercel Blob punya alamat seperti ini
+const isBlobUrl = (value) =>
+  typeof value === "string" &&
+  /^https:\/\/[^/]+\.blob\.vercel-storage\.com\//.test(value);
 
 // Helper pencatatan aktivitas
 const logProfileActivity = async (userId, action, description) => {
@@ -29,15 +34,15 @@ const logProfileActivity = async (userId, action, description) => {
   }
 };
 
-// Menghapus file foto dengan aman
-const removePhotoFile = async (filePath) => {
-  if (!filePath) return;
+// Menghapus foto dari Vercel Blob dengan aman
+const removePhoto = async (url) => {
+  if (!isBlobUrl(url)) return;
 
-  await fs.unlink(filePath).catch((error) => {
-    if (error.code !== "ENOENT") {
-      console.error("Gagal menghapus foto:", error.message);
-    }
-  });
+  try {
+    await del(url);
+  } catch (error) {
+    console.error("Gagal menghapus foto:", error.message);
+  }
 };
 
 // ==========================================
@@ -88,7 +93,7 @@ export const updateMyProfile = async (req, res, next) => {
 // UPDATE FOTO PROFIL
 // ==========================================
 export const updateMyProfilePhoto = async (req, res, next) => {
-  const newPhotoPath = req.file?.path;
+  let newPhotoUrl;
 
   try {
     if (!req.file) {
@@ -101,32 +106,28 @@ export const updateMyProfilePhoto = async (req, res, next) => {
     // Ambil foto profil sebelumnya
     const oldProfile = await getProfile(req.user.id);
 
-    // Simpan lokasi foto baru ke database
-    const photoPath = `/uploads/profiles/${req.file.filename}`;
+    // Unggah foto baru ke Vercel Blob
+    const extension = extensionByMime[req.file.detectedMime];
 
+    const blob = await put(
+      `profiles/${randomUUID()}${extension}`,
+      req.file.buffer,
+      {
+        access: "public",
+        contentType: req.file.detectedMime,
+      }
+    );
+
+    newPhotoUrl = blob.url;
+
+    // Simpan alamat foto baru ke database
     const profile = await updateProfilePhoto(
       req.user.id,
-      photoPath
+      newPhotoUrl
     );
 
     // Hapus foto lama setelah database berhasil diperbarui
-    const oldPhotoPath = oldProfile.profile_photo;
-
-    if (
-      oldPhotoPath &&
-      oldPhotoPath.startsWith("/uploads/profiles/")
-    ) {
-      const oldFileName = path.basename(oldPhotoPath);
-      const oldFilePath = path.resolve(
-        uploadDirectory,
-        oldFileName
-      );
-
-      // Pastikan file berada di folder foto profil
-      if (path.dirname(oldFilePath) === uploadDirectory) {
-        await removePhotoFile(oldFilePath);
-      }
-    }
+    await removePhoto(oldProfile.profile_photo);
 
     await logProfileActivity(
       req.user.id,
@@ -141,7 +142,7 @@ export const updateMyProfilePhoto = async (req, res, next) => {
     });
   } catch (error) {
     // Jika proses gagal, hapus foto baru yang sudah diunggah
-    await removePhotoFile(newPhotoPath);
+    await removePhoto(newPhotoUrl);
 
     next(error);
   }

@@ -1,18 +1,4 @@
-
 import multer from "multer";
-import path from "path";
-import fs from "fs";
-import { randomUUID } from "crypto";
-
-// Folder penyimpanan foto profil
-const uploadDirectory = path.join(
-  process.cwd(),
-  "uploads",
-  "profiles"
-);
-
-// Pastikan folder tersedia
-fs.mkdirSync(uploadDirectory, { recursive: true });
 
 // Format gambar yang diizinkan
 const allowedMimeTypes = {
@@ -21,21 +7,8 @@ const allowedMimeTypes = {
   "image/webp": ".webp",
 };
 
-// Konfigurasi penyimpanan
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDirectory);
-  },
-
-  filename: (req, file, cb) => {
-    const extension = allowedMimeTypes[file.mimetype];
-
-    cb(
-      null,
-      `${randomUUID()}${extension}`
-    );
-  },
-});
+// File disimpan sementara di memori, lalu dikirim ke Vercel Blob
+const storage = multer.memoryStorage();
 
 // Validasi file
 const fileFilter = (req, file, cb) => {

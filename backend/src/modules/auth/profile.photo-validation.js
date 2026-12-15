@@ -1,18 +1,10 @@
-
-import { fileTypeFromFile } from "file-type";
-import fs from "fs/promises";
+import { fileTypeFromBuffer } from "file-type";
 
 const allowedMimeTypes = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
 ]);
-
-const removeUploadedFile = async (filePath) => {
-  if (!filePath) return;
-
-  await fs.unlink(filePath).catch(() => {});
-};
 
 export const validateProfilePhoto = async (req, res, next) => {
   if (!req.file) {
@@ -23,11 +15,9 @@ export const validateProfilePhoto = async (req, res, next) => {
   }
 
   try {
-    const detectedType = await fileTypeFromFile(req.file.path);
+    const detectedType = await fileTypeFromBuffer(req.file.buffer);
 
     if (!detectedType || !allowedMimeTypes.has(detectedType.mime)) {
-      await removeUploadedFile(req.file.path);
-
       return res.status(400).json({
         success: false,
         message:
@@ -39,7 +29,6 @@ export const validateProfilePhoto = async (req, res, next) => {
 
     next();
   } catch (error) {
-    await removeUploadedFile(req.file.path);
     next(error);
   }
 };
