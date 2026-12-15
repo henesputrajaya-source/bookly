@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useConfirm } from "../utils/confirm";
 import {
   BookOpen,
   Search,
@@ -27,6 +28,8 @@ const initialForm = {
 };
 
 function BooksManagement() {
+  const confirm = useConfirm();
+
   const [books, setBooks] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -214,9 +217,12 @@ function BooksManagement() {
   const handleDelete = async (book) => {
     if (deletingId !== null) return;
 
-    const confirmed = window.confirm(
-      `Apakah kamu yakin ingin menghapus buku "${book.title}"?`
-    );
+    const confirmed = await confirm({
+      title: "Hapus buku?",
+      message: `Apakah kamu yakin ingin menghapus buku "${book.title}"?`,
+      confirmText: "Ya, hapus",
+      tone: "danger",
+    });
 
     if (!confirmed) return;
 

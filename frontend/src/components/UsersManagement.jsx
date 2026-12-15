@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useConfirm } from "../utils/confirm";
 import {
   Users,
   UserCheck,
@@ -24,6 +25,8 @@ const initialForm = {
 };
 
 function UsersManagement() {
+  const confirm = useConfirm();
+
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -228,11 +231,14 @@ function UsersManagement() {
 
     const nextStatus = !user.is_active;
 
-    const confirmed = window.confirm(
-      `Apakah kamu yakin ingin ${
+    const confirmed = await confirm({
+      title: nextStatus ? "Aktifkan akun?" : "Nonaktifkan akun?",
+      message: `Apakah kamu yakin ingin ${
         nextStatus ? "mengaktifkan" : "menonaktifkan"
-      } akun ${user.full_name}?`
-    );
+      } akun ${user.full_name}?`,
+      confirmText: nextStatus ? "Ya, aktifkan" : "Ya, nonaktifkan",
+      tone: nextStatus ? "primary" : "danger",
+    });
 
     if (!confirmed) return;
 

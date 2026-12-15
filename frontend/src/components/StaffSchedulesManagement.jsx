@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useConfirm } from "../utils/confirm";
 import {
   CalendarDays,
   Users,
@@ -62,6 +63,8 @@ const initialScheduleForm = {
 };
 
 function StaffSchedulesManagement() {
+  const confirm = useConfirm();
+
   const [staff, setStaff] = useState([]);
   const [schedules, setSchedules] = useState([]);
 
@@ -324,11 +327,14 @@ function StaffSchedulesManagement() {
 
     const actionText = nextStatus ? "mengaktifkan" : "menonaktifkan";
 
-    const confirmed = window.confirm(
-      nextStatus
+    const confirmed = await confirm({
+      title: nextStatus ? "Aktifkan petugas?" : "Nonaktifkan petugas?",
+      message: nextStatus
         ? `Aktifkan kembali petugas ${item.full_name}?`
-        : `Nonaktifkan petugas ${item.full_name}? Petugas yang dinonaktifkan tidak dapat dipilih untuk jadwal baru.`
-    );
+        : `Nonaktifkan petugas ${item.full_name}? Petugas yang dinonaktifkan tidak dapat dipilih untuk jadwal baru.`,
+      confirmText: nextStatus ? "Ya, aktifkan" : "Ya, nonaktifkan",
+      tone: nextStatus ? "primary" : "danger",
+    });
 
     if (!confirmed) return;
 
@@ -472,11 +478,14 @@ function StaffSchedulesManagement() {
   const deleteSchedule = async (item) => {
     if (actionLoading || saving) return;
 
-    const confirmed = window.confirm(
-      `Hapus jadwal ${item.staff_name} pada ${formatDate(
+    const confirmed = await confirm({
+      title: "Hapus jadwal?",
+      message: `Hapus jadwal ${item.staff_name} pada ${formatDate(
         item.schedule_date
-      )}?`
-    );
+      )}?`,
+      confirmText: "Ya, hapus",
+      tone: "danger",
+    });
 
     if (!confirmed) return;
 

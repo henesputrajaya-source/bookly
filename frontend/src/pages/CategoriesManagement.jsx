@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useConfirm } from "../utils/confirm";
 import {
   Tags,
   Search,
@@ -14,6 +15,8 @@ import api from "../services/api";
 import { getErrorMessage } from "../utils/errors";
 
 function CategoriesManagement() {
+  const confirm = useConfirm();
+
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -177,9 +180,12 @@ function CategoriesManagement() {
   const handleDelete = async (category) => {
     if (deletingId !== null || saving) return;
 
-    const confirmed = window.confirm(
-      `Apakah Anda yakin ingin menghapus kategori "${category.name}"?`
-    );
+    const confirmed = await confirm({
+      title: "Hapus kategori?",
+      message: `Apakah Anda yakin ingin menghapus kategori "${category.name}"?`,
+      confirmText: "Ya, hapus",
+      tone: "danger",
+    });
 
     if (!confirmed) return;
 

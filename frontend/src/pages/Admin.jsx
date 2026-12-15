@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState, lazy, Suspense } from "react";
+import { useConfirm } from "../utils/confirm";
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -49,6 +50,8 @@ function AdminPageLoading() {
 }
 
 function Admin() {
+  const confirm = useConfirm();
+
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("dashboard");
   const user = getStoredUser();
@@ -123,9 +126,13 @@ function Admin() {
     const actionText =
       action === "approve" ? "menyetujui" : "menolak";
 
-    const confirmed = window.confirm(
-      `Apakah Anda yakin ingin ${actionText} pengajuan ini?`
-    );
+    const confirmed = await confirm({
+      title:
+        action === "approve" ? "Setujui pengajuan?" : "Tolak pengajuan?",
+      message: `Apakah Anda yakin ingin ${actionText} pengajuan ini?`,
+      confirmText: action === "approve" ? "Ya, setujui" : "Ya, tolak",
+      tone: action === "approve" ? "primary" : "danger",
+    });
 
     if (!confirmed) return;
 
@@ -251,9 +258,13 @@ function Admin() {
       return;
     }
 
-    const confirmed = window.confirm(
-      "Apakah Anda yakin ingin memproses pengembalian buku yang dipilih?"
-    );
+    const confirmed = await confirm({
+      title: "Proses pengembalian?",
+      message:
+        "Apakah Anda yakin ingin memproses pengembalian buku yang dipilih?",
+      confirmText: "Ya, proses",
+      tone: "primary",
+    });
 
     if (!confirmed) return;
 

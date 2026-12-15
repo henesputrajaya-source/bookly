@@ -4,9 +4,12 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/playfair-display'
 import './index.css'
 import App from './App.jsx'
+import ConfirmProvider from './components/ConfirmProvider.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ConfirmProvider>
+      <App />
+    </ConfirmProvider>
   </StrictMode>,
 )

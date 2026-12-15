@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
+import { useConfirm } from "../utils/confirm";
 import {
   Megaphone,
   Plus,
@@ -14,6 +15,8 @@ import api from "../services/api";
 import { getErrorMessage } from "../utils/errors";
 
 function AnnouncementsManagement() {
+  const confirm = useConfirm();
+
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -160,9 +163,12 @@ function AnnouncementsManagement() {
   const handleDelete = async (item) => {
     if (saving || deletingId !== null) return;
 
-    const confirmed = window.confirm(
-      `Hapus pengumuman "${item.title}"?`
-    );
+    const confirmed = await confirm({
+      title: "Hapus pengumuman?",
+      message: `Hapus pengumuman "${item.title}"?`,
+      confirmText: "Ya, hapus",
+      tone: "danger",
+    });
 
     if (!confirmed) return;
 
