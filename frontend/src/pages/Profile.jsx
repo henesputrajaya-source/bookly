@@ -20,13 +20,9 @@ import {
 
 import { getStoredUser, setStoredUser } from "../utils/session";
 import { getErrorMessage } from "../utils/errors";
+import { getPhotoUrl } from "../utils/photo";
 
 import "./Profile.css";
-
-const API_BASE =
-  import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-
-const API_ORIGIN = new URL(API_BASE, window.location.origin).origin;
 
 function Profile() {
   const fileInputRef = useRef(null);
@@ -204,9 +200,7 @@ function Profile() {
 
   const photoUrl = previewPhoto
     ? previewPhoto
-    : profile?.profile_photo
-      ? `${API_ORIGIN}${profile.profile_photo}`
-      : "";
+    : getPhotoUrl(profile?.profile_photo);
 
   if (loading) {
     return (

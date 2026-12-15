@@ -16,6 +16,7 @@ import { NavLink } from "react-router-dom";
 import { BRAND_NAME, SCHOOL_NAME, LOGO_URL } from "../config/brand";
 import { getInitials } from "../utils/format";
 import { getStoredUser } from "../utils/session";
+import { getPhotoUrl } from "../utils/photo";
 
 function Emblem() {
   const [failed, setFailed] = useState(false);
@@ -32,11 +33,6 @@ function Emblem() {
 }
 
 
-const API_BASE =
-  import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-
-const API_ORIGIN = new URL(API_BASE, window.location.origin).origin;
-
 function UserAvatar({ user }) {
   const [failed, setFailed] = useState(false);
 
@@ -44,9 +40,7 @@ function UserAvatar({ user }) {
     setFailed(false);
   }, [user?.profile_photo]);
 
-  const photoUrl = user?.profile_photo
-    ? `${API_ORIGIN}${user.profile_photo}`
-    : "";
+  const photoUrl = getPhotoUrl(user?.profile_photo);
 
   return (
     <span className="sx-avatar">
