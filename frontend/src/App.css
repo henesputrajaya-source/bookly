@@ -6289,3 +6289,168 @@ a {
   color: #15803d;
   text-decoration: underline;
 }
+
+/* FILTER KATEGORI KATALOG */
+.member-catalog-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  color: #526456;
+  font-size: 13px;
+}
+
+.member-catalog-filter select {
+  min-width: 200px;
+  padding: 11px 14px;
+  border: 1px solid #e8e7e0;
+  border-radius: 8px;
+  background: #fff;
+  color: #304638;
+  outline: none;
+}
+
+.member-catalog-filter select:focus {
+  border-color: #426b52;
+}
+
+/* TOMBOL DETAIL BUKU */
+.member-detail-button {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 11px;
+  margin-bottom: 9px;
+  border: 1px solid #426b52;
+  border-radius: 8px;
+  background: #fff;
+  color: #426b52;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.member-detail-button:hover {
+  background: #edf3ed;
+}
+
+/* MODAL DETAIL BUKU */
+.member-detail-modal {
+  width: min(520px, 94%);
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.member-detail-body {
+  padding: 20px 0;
+}
+
+.member-detail-body h3 {
+  margin: 0 0 18px;
+  color: #304638;
+  font-family: Georgia, serif;
+  font-size: 23px;
+}
+
+.member-detail-body p {
+  padding: 10px 0;
+  margin: 0;
+  border-bottom: 1px solid #efeee9;
+  color: #68736b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.member-detail-body strong {
+  color: #304638;
+}
+
+.member-detail-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 15px;
+  border-top: 1px solid #efeee9;
+}
+
+.member-detail-footer button {
+  width: auto;
+  margin: 0;
+}
+
+@media (max-width: 550px) {
+  .member-catalog-filter {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .member-catalog-filter select {
+    width: 100%;
+  }
+
+  .member-detail-footer {
+    flex-direction: column;
+  }
+
+  .member-detail-footer button {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   ANNOUNCEMENTS REFRESH BUTTON
+======================================== */
+
+.announcements-admin-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin: 16px 0;
+}
+
+.announcements-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 17px;
+  border: 1px solid #d5e5da;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #28784d;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.announcements-refresh-button:hover:not(:disabled) {
+  background: #edf7f0;
+  border-color: #28784d;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 9px rgba(40, 120, 77, 0.10);
+}
+
+.announcements-refresh-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.announcements-refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.announcements-refresh-button.is-loading svg {
+  animation: announcements-spin 0.9s linear infinite;
+}
+
+@keyframes announcements-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

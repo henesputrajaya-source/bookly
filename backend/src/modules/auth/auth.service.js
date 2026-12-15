@@ -2,6 +2,7 @@
 import pool from "../../config/database.js";
 import bcrypt from "bcrypt";
 import { generateToken } from "../../utils/jwt.js";
+import { createActivityLog } from "../activity-logs/activity-log.service.js";
 
 // ==========================================
 // REGISTRASI PENGGUNA
@@ -46,7 +47,23 @@ export const registerUser = async (data) => {
       ]
     );
 
-    return result.rows[0];
+    const newUser = result.rows[0];
+
+    // Catat aktivitas registrasi
+    try {
+      await createActivityLog({
+        userId: newUser.id,
+        action: "REGISTER",
+        description: `${newUser.full_name} berhasil mendaftar sebagai anggota Bookly.`,
+      });
+    } catch (error) {
+      console.error(
+        "Gagal mencatat aktivitas registrasi:",
+        error.message
+      );
+    }
+
+    return newUser;
   } catch (error) {
     if (error.code === "23505") {
       let message = "Data pengguna sudah digunakan.";
@@ -71,6 +88,7 @@ export const registerUser = async (data) => {
 // ==========================================
 // LOGIN PENGGUNA
 // ==========================================
+
 export const loginUser = async (email, password) => {
   const result = await pool.query(
     "SELECT * FROM users WHERE email = $1",
@@ -100,6 +118,18 @@ export const loginUser = async (email, password) => {
     id: user.id,
     role: user.role,
   });
+
+  // Catat aktivitas login yang berhasil
+  try {
+    await createActivityLog({
+      userId: user.id,
+      action: "LOGIN",
+      description: `${user.full_name} berhasil login ke Bookly.`,
+    });
+  } catch (error) {
+    // Kegagalan pencatatan tidak boleh menggagalkan login
+    console.error("Gagal mencatat aktivitas login:", error.message);
+  }
 
   return {
     user: {

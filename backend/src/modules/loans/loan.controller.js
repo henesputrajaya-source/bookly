@@ -10,10 +10,31 @@ import {
   returnLoan,
 } from "./loan.service.js";
 
+import { createActivityLog } from "../activity-logs/activity-log.service.js";
+
+// Helper pencatatan aktivitas
+const logLoanActivity = async (userId, action, description) => {
+  try {
+    await createActivityLog({
+      userId,
+      action,
+      description,
+    });
+  } catch (error) {
+    console.error("Gagal mencatat aktivitas peminjaman:", error.message);
+  }
+};
+
 // Mengajukan peminjaman buku (Member)
 export const store = async (req, res, next) => {
   try {
     const loan = await createLoan(req.user.id, req.body);
+
+    await logLoanActivity(
+      req.user.id,
+      "CREATE_LOAN",
+      `${req.user.full_name} mengajukan peminjaman dengan kode ${loan.loan_code}.`
+    );
 
     res.status(201).json({
       success: true,
@@ -81,6 +102,12 @@ export const approve = async (req, res, next) => {
       req.user.id
     );
 
+    await logLoanActivity(
+      req.user.id,
+      "APPROVE_LOAN",
+      `Admin menyetujui pengajuan peminjaman ${loan.loan_code}.`
+    );
+
     res.status(200).json({
       success: true,
       message: "Pengajuan peminjaman berhasil disetujui",
@@ -97,6 +124,12 @@ export const reject = async (req, res, next) => {
     const loan = await rejectLoan(
       req.params.id,
       req.user.id
+    );
+
+    await logLoanActivity(
+      req.user.id,
+      "REJECT_LOAN",
+      `Admin menolak pengajuan peminjaman ${loan.loan_code}.`
     );
 
     res.status(200).json({
@@ -118,6 +151,12 @@ export const borrow = async (req, res, next) => {
       req.body.due_date
     );
 
+    await logLoanActivity(
+      req.user.id,
+      "BORROW_LOAN",
+      `Admin menyerahkan buku untuk peminjaman ${loan.loan_code}.`
+    );
+
     res.status(200).json({
       success: true,
       message: "Buku berhasil diserahkan kepada anggota",
@@ -135,6 +174,12 @@ export const returnBooks = async (req, res, next) => {
       req.params.id,
       req.user.id,
       req.body.items
+    );
+
+    await logLoanActivity(
+      req.user.id,
+      "RETURN_LOAN",
+      `Admin memproses pengembalian buku untuk peminjaman ${loan.loan_code}.`
     );
 
     res.status(200).json({

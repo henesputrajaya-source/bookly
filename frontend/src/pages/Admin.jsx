@@ -17,6 +17,7 @@ import {
   CalendarDays,
   Megaphone,
   FileText,
+  UserRound,
 } from "lucide-react";
 
 import api from "../services/api";
@@ -37,6 +38,7 @@ const AnnouncementsManagement = lazy(
   () => import("../components/AnnouncementsManagement")
 );
 const Reports = lazy(() => import("./Reports"));
+const Profile = lazy(() => import("./Profile"));
 
 function AdminPageLoading() {
   return (
@@ -396,6 +398,11 @@ function Admin() {
           label: "Laporan",
           icon: FileText,
         },
+        {
+          id: "profile",
+          label: "Profil Saya",
+          icon: UserRound,
+        },
       ].map((item) => ({
         ...item,
         active: activeTab === item.id,
@@ -591,6 +598,7 @@ function Admin() {
             <AnnouncementsManagement />
           )}
           {activeTab === "reports" && <Reports />}
+          {activeTab === "profile" && <Profile />}
         </Suspense>
       </main>
 

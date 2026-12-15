@@ -24,6 +24,8 @@ function MemberCatalog() {
     const [loadingBooks, setLoadingBooks] = useState(true);
     const [bookError, setBookError] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("all");
+    const [detailBook, setDetailBook] = useState(null);
 
     const [modalOpen, setModalOpen] = useState(false);
     const [selectedBooks, setSelectedBooks] = useState([]);
@@ -98,14 +100,37 @@ function MemberCatalog() {
         });
     }, [books, loadingBooks, location.state, location.pathname, navigate]);
 
+    const categories = Array.from(
+        new Map(
+            books.map((book) => [
+                String(book.category_id ?? book.category_name ?? "uncategorized"),
+                {
+                    id: String(
+                        book.category_id ?? book.category_name ?? "uncategorized"
+                    ),
+                    name: book.category_name || "Tanpa Kategori",
+                },
+            ])
+        ).values()
+    );
+
     const filteredBooks = books.filter((book) => {
         const keyword = searchTerm.toLowerCase().trim();
 
-        return (
+        const matchesSearch =
             book.title?.toLowerCase().includes(keyword) ||
             book.author?.toLowerCase().includes(keyword) ||
-            book.category_name?.toLowerCase().includes(keyword)
+            book.category_name?.toLowerCase().includes(keyword);
+
+        const categoryKey = String(
+            book.category_id ?? book.category_name ?? "uncategorized"
         );
+
+        const matchesCategory =
+            selectedCategory === "all" ||
+            categoryKey === selectedCategory;
+
+        return matchesSearch && matchesCategory;
     });
 
     const openLoanModal = (book = null) => {
@@ -300,6 +325,24 @@ function MemberCatalog() {
                     </button>
                 </div>
 
+                <div className="member-catalog-filter">
+                    <label htmlFor="category-filter">Filter kategori:</label>
+
+                    <select
+                        id="category-filter"
+                        value={selectedCategory}
+                        onChange={(event) => setSelectedCategory(event.target.value)}
+                    >
+                        <option value="all">Semua Kategori</option>
+
+                        {categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                                {category.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
                 {!loadingBooks && !bookError && (
                     <p className="member-book-count">
                         Menampilkan {filteredBooks.length} dari {books.length} buku
@@ -411,6 +454,15 @@ function MemberCatalog() {
 
                                         <button
                                             type="button"
+                                            className="member-detail-button"
+                                            onClick={() => setDetailBook(book)}
+                                        >
+                                            <BookOpen size={17} />
+                                            Detail Buku
+                                        </button>
+
+                                        <button
+                                            type="button"
                                             className="member-request-button"
                                             disabled={!available}
                                             onClick={() => openLoanModal(book)}
@@ -425,6 +477,111 @@ function MemberCatalog() {
                     </div>
                 )}
             </section>
+
+            {detailBook && (
+                <div
+                    className="member-modal-overlay"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setDetailBook(null);
+                        }
+                    }}
+                >
+                    <div
+                        className="member-detail-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="detail-book-title"
+                    >
+                        <div className="member-modal-header">
+                            <div>
+                                <span className="member-eyebrow">
+                                    INFORMASI KOLEKSI
+                                </span>
+                                <h2 id="detail-book-title">Detail Buku</h2>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setDetailBook(null)}
+                                aria-label="Tutup detail buku"
+                            >
+                                <X size={21} />
+                            </button>
+                        </div>
+
+                        <div className="member-detail-body">
+                            <h3>{detailBook.title}</h3>
+
+                            <p>
+                                <strong>Penulis:</strong>{" "}
+                                {detailBook.author || "Tidak tersedia"}
+                            </p>
+
+                            <p>
+                                <strong>Penerbit:</strong>{" "}
+                                {detailBook.publisher || "Tidak tersedia"}
+                            </p>
+
+                            <p>
+                                <strong>Tahun terbit:</strong>{" "}
+                                {detailBook.publication_year || "Tidak tersedia"}
+                            </p>
+
+                            <p>
+                                <strong>ISBN:</strong>{" "}
+                                {detailBook.isbn || "Tidak tersedia"}
+                            </p>
+
+                            <p>
+                                <strong>Kategori:</strong>{" "}
+                                {detailBook.category_name || "Tanpa Kategori"}
+                            </p>
+
+                            <p>
+                                <strong>Lokasi rak:</strong>{" "}
+                                {detailBook.shelf_location || "Tidak tersedia"}
+                            </p>
+
+                            <p>
+                                <strong>Stok tersedia:</strong>{" "}
+                                {detailBook.available_stock} / {detailBook.total_stock}
+                            </p>
+
+                            {detailBook.description && (
+                                <p>
+                                    <strong>Deskripsi:</strong>{" "}
+                                    {detailBook.description}
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="member-detail-footer">
+                            <button
+                                type="button"
+                                className="member-modal-cancel"
+                                onClick={() => setDetailBook(null)}
+                            >
+                                Tutup
+                            </button>
+
+                            <button
+                                type="button"
+                                className="member-request-button"
+                                disabled={Number(detailBook.available_stock) <= 0}
+                                onClick={() => {
+                                    const book = detailBook;
+                                    setDetailBook(null);
+                                    openLoanModal(book);
+                                }}
+                            >
+                                <Plus size={17} />
+                                Ajukan Peminjaman
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {modalOpen && (
                 <div

@@ -14,6 +14,21 @@ import {
   deleteSchedule,
 } from "./staff-schedule.service.js";
 
+import { createActivityLog } from "../activity-logs/activity-log.service.js";
+
+// Helper pencatatan aktivitas
+const logStaffActivity = async (userId, action, description) => {
+  try {
+    await createActivityLog({
+      userId,
+      action,
+      description,
+    });
+  } catch (error) {
+    console.error("Gagal mencatat aktivitas petugas:", error.message);
+  }
+};
+
 // ==========================================
 // STAFF CONTROLLER
 // ==========================================
@@ -22,6 +37,12 @@ import {
 export const storeStaff = async (req, res, next) => {
   try {
     const staff = await createStaff(req.body);
+
+    await logStaffActivity(
+      req.user.id,
+      "CREATE_STAFF",
+      `Admin menambahkan petugas dengan ID ${staff.id}.`
+    );
 
     res.status(201).json({
       success: true,
@@ -69,6 +90,12 @@ export const updateStaffData = async (req, res, next) => {
       req.body
     );
 
+    await logStaffActivity(
+      req.user.id,
+      "UPDATE_STAFF",
+      `Admin memperbarui data petugas dengan ID ${staff.id}.`
+    );
+
     res.status(200).json({
       success: true,
       message: "Data petugas berhasil diperbarui",
@@ -84,6 +111,12 @@ export const deactivateStaffData = async (req, res, next) => {
   try {
     const staff = await deactivateStaff(Number(req.params.id));
 
+    await logStaffActivity(
+      req.user.id,
+      "DEACTIVATE_STAFF",
+      `Admin menonaktifkan petugas dengan ID ${staff.id}.`
+    );
+
     res.status(200).json({
       success: true,
       message: "Petugas berhasil dinonaktifkan",
@@ -94,11 +127,16 @@ export const deactivateStaffData = async (req, res, next) => {
   }
 };
 
-
 // Mengaktifkan kembali petugas
 export const activateStaffData = async (req, res, next) => {
   try {
     const staff = await activateStaff(Number(req.params.id));
+
+    await logStaffActivity(
+      req.user.id,
+      "ACTIVATE_STAFF",
+      `Admin mengaktifkan kembali petugas dengan ID ${staff.id}.`
+    );
 
     res.status(200).json({
       success: true,
@@ -110,7 +148,6 @@ export const activateStaffData = async (req, res, next) => {
   }
 };
 
-
 // ==========================================
 // STAFF SCHEDULE CONTROLLER
 // ==========================================
@@ -119,6 +156,12 @@ export const activateStaffData = async (req, res, next) => {
 export const storeSchedule = async (req, res, next) => {
   try {
     const schedule = await createSchedule(req.body);
+
+    await logStaffActivity(
+      req.user.id,
+      "CREATE_STAFF_SCHEDULE",
+      `Admin menambahkan jadwal petugas dengan ID ${schedule.id}.`
+    );
 
     res.status(201).json({
       success: true,
@@ -180,6 +223,12 @@ export const updateScheduleData = async (req, res, next) => {
       req.body
     );
 
+    await logStaffActivity(
+      req.user.id,
+      "UPDATE_STAFF_SCHEDULE",
+      `Admin memperbarui jadwal petugas dengan ID ${schedule.id}.`
+    );
+
     res.status(200).json({
       success: true,
       message: "Jadwal berhasil diperbarui",
@@ -194,6 +243,12 @@ export const updateScheduleData = async (req, res, next) => {
 export const destroySchedule = async (req, res, next) => {
   try {
     const schedule = await deleteSchedule(Number(req.params.id));
+
+    await logStaffActivity(
+      req.user.id,
+      "DELETE_STAFF_SCHEDULE",
+      `Admin menghapus jadwal petugas dengan ID ${schedule.id}.`
+    );
 
     res.status(200).json({
       success: true,

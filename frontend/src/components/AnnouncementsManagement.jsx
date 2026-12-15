@@ -374,11 +374,13 @@ function AnnouncementsManagement() {
       <div className="announcements-admin-toolbar">
         <button
           type="button"
+          className={`announcements-refresh-button ${loading ? "is-loading" : ""
+            }`}
           onClick={fetchAnnouncements}
           disabled={loading || saving || deletingId !== null}
         >
           <RefreshCw size={16} />
-          {loading ? "Memuat..." : "Muat Ulang"}
+          <span>{loading ? "Memuat..." : "Muat Ulang"}</span>
         </button>
       </div>
 

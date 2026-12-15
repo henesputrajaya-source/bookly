@@ -48,6 +48,8 @@ const AnnouncementDetail = lazy(
   () => import("./pages/AnnouncementDetail")
 );
 
+const Profile = lazy(() => import("./pages/Profile.jsx"));
+
 // ==========================================
 // LOADING FALLBACK
 // ==========================================
@@ -118,6 +120,11 @@ function App() {
             <Route
               path="peminjaman"
               element={<MemberLoans />}
+            />
+
+            <Route
+              path="profil"
+              element={<Profile />}
             />
 
             <Route

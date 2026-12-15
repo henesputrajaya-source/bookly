@@ -15,6 +15,7 @@ import { NavLink } from "react-router-dom";
 
 import { BRAND_NAME, SCHOOL_NAME, LOGO_URL } from "../config/brand";
 import { getInitials } from "../utils/format";
+import { getStoredUser } from "../utils/session";
 
 function Emblem() {
   const [failed, setFailed] = useState(false);
@@ -29,6 +30,39 @@ function Emblem() {
     </span>
   );
 }
+
+
+const API_BASE =
+  import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+
+const API_ORIGIN = new URL(API_BASE, window.location.origin).origin;
+
+function UserAvatar({ user }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [user?.profile_photo]);
+
+  const photoUrl = user?.profile_photo
+    ? `${API_ORIGIN}${user.profile_photo}`
+    : "";
+
+  return (
+    <span className="sx-avatar">
+      {photoUrl && !failed ? (
+        <img
+          src={photoUrl}
+          alt={`Foto profil ${user?.full_name || "Pengguna"}`}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        getInitials(user?.full_name)
+      )}
+    </span>
+  );
+}
+
 
 function formatNotificationDate(dateValue) {
   if (!dateValue) return "";
@@ -107,9 +141,8 @@ function NotificationDropdown({ bell, onClose }) {
           notifications.map((notification) => (
             <div
               key={notification.id}
-              className={`sx-notification-item ${
-                notification.is_read ? "is-read" : "is-unread"
-              }`}
+              className={`sx-notification-item ${notification.is_read ? "is-read" : "is-unread"
+                }`}
             >
               <button
                 type="button"
@@ -185,6 +218,24 @@ function AppShell({
   children,
 }) {
   const isAdmin = variant === "admin";
+
+  const [currentUser, setCurrentUser] = useState(user);
+
+  useEffect(() => {
+    setCurrentUser(user);
+  }, [user]);
+
+  useEffect(() => {
+    const handleUserUpdate = () => {
+      setCurrentUser(getStoredUser());
+    };
+
+    window.addEventListener("bookly:user-updated", handleUserUpdate);
+
+    return () => {
+      window.removeEventListener("bookly:user-updated", handleUserUpdate);
+    };
+  }, []);
 
   const [notificationOpen, setNotificationOpen] = useState(false);
   const notificationRef = useRef(null);
@@ -298,13 +349,11 @@ function AppShell({
             )}
 
             <div className="sx-user">
-              <span className="sx-avatar">
-                {getInitials(user?.full_name)}
-              </span>
+             <UserAvatar user={currentUser} />
 
               <span className="sx-user-text">
                 <strong>
-                  {user?.full_name ?? "Pengguna"}
+                  {currentUser?.full_name ?? "Pengguna"}
                 </strong>
                 <small>{roleLabel}</small>
               </span>
@@ -339,9 +388,8 @@ function AppShell({
                 </>
               );
 
-              const className = `sx-nav-item${
-                item.active ? " active" : ""
-              }`;
+              const className = `sx-nav-item${item.active ? " active" : ""
+                }`;
 
               return item.to ? (
                 <NavLink

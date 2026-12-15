@@ -8,6 +8,7 @@ import {
   Megaphone,
   Library,
   BookMarked,
+  UserRound,
 } from "lucide-react";
 
 import AppShell from "../components/AppShell";
@@ -144,6 +145,12 @@ function MemberLayout() {
       label: "Peminjaman Saya",
       icon: BookMarked,
       to: "/anggota/peminjaman",
+    },
+    {
+      id: "profil",
+      label: "Profil Saya",
+      icon: UserRound,
+      to: "/anggota/profil",
     },
   ].map((item) => ({
     ...item,

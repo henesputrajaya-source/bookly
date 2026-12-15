@@ -28,6 +28,10 @@ import notificationRoutes from "./modules/notifications/notification.routes.js";
 
 import reportRoutes from "./modules/reports/report.routes.js";
 
+import path from "path";
+
+import activityLogRoutes from "./modules/activity-logs/activity-log.routes.js";
+
 const app = express();
 
 app.use(helmet());
@@ -40,6 +44,19 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use(morgan("dev"));
+
+// ==========================================
+// STATIC FILES - PROFILE PHOTOS
+// ==========================================
+app.use(
+  "/uploads",
+  helmet.crossOriginResourcePolicy({
+    policy: "cross-origin",
+  }),
+  express.static(
+    path.join(process.cwd(), "uploads")
+  )
+);
 
 // Halaman utama
 app.get("/", (req, res) => {
@@ -78,6 +95,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/notifications", notificationRoutes);
 
 app.use("/api/reports", reportRoutes);
+
+app.use("/api/activity-logs", activityLogRoutes);
 
 // Middleware 404
 app.use(notFound);

@@ -1,22 +1,31 @@
 
 import express from "express";
+
 import {
   register,
   login,
 } from "./auth.controller.js";
 
 import {
+  getMyProfile,
+  updateMyProfile,
+  updateMyProfilePhoto,
+} from "./profile.controller.js";
+
+import {
   registerSchema,
   loginSchema,
+  updateProfileSchema,
 } from "./auth.validation.js";
 
 import { authenticate } from "../../middlewares/auth.middleware.js";
-
 import { authorize } from "../../middlewares/role.middleware.js";
+
+import uploadProfilePhoto from "./profile.upload.js";
+import { validateProfilePhoto } from "./profile.photo-validation.js";
 
 const router = express.Router();
 
-// Middleware validasi
 const validate = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body);
 
@@ -35,28 +44,32 @@ const validate = (schema) => (req, res, next) => {
   next();
 };
 
-// Endpoint registrasi
-router.post(
-  "/register",
-  validate(registerSchema),
-  register
+// REGISTRASI
+router.post("/register", validate(registerSchema), register);
+
+// LOGIN
+router.post("/login", validate(loginSchema), login);
+
+// PROFILE
+router.get("/profile", authenticate, getMyProfile);
+
+router.put(
+  "/profile",
+  authenticate,
+  validate(updateProfileSchema),
+  updateMyProfile
 );
 
-// Endpoint login
+// UPLOAD FOTO PROFIL
 router.post(
-  "/login",
-  validate(loginSchema),
-  login
+  "/profile/photo",
+  authenticate,
+  uploadProfilePhoto,
+  validateProfilePhoto,
+  updateMyProfilePhoto
 );
 
-router.get("/profile", authenticate, (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Autentikasi berhasil",
-    user: req.user,
-  });
-});
-
+// ADMIN TEST
 router.get(
   "/admin-test",
   authenticate,

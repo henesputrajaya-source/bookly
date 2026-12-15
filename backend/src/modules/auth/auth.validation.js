@@ -39,3 +39,38 @@ export const loginSchema = z.object({
     .min(1, "Password wajib diisi")
     .max(72, "Password maksimal 72 karakter"),
 });
+
+// ==========================================
+// VALIDASI UPDATE PROFILE
+// ==========================================
+export const updateProfileSchema = z.object({
+  full_name: z.string()
+    .trim()
+    .min(3, "Nama minimal 3 karakter")
+    .max(150, "Nama maksimal 150 karakter")
+    .optional(),
+
+  email: z.string()
+    .trim()
+    .email("Format email tidak valid")
+    .max(150, "Email maksimal 150 karakter")
+    .toLowerCase()
+    .optional(),
+
+  student_number: z.string()
+    .trim()
+    .min(1, "Nomor induk tidak boleh kosong")
+    .max(30, "Nomor induk maksimal 30 karakter")
+    .optional(),
+
+  class_name: z.string()
+    .trim()
+    .min(1, "Kelas tidak boleh kosong")
+    .max(50, "Kelas maksimal 50 karakter")
+    .optional(),
+}).refine(
+  (data) => Object.keys(data).length > 0,
+  {
+    message: "Minimal satu informasi profil harus diperbarui.",
+  }
+);

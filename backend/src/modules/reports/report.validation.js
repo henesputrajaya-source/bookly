@@ -48,10 +48,11 @@ const validateDateRange = (schema) => {
 // VALIDASI PAGINATION
 // ==========================================
 const paginationSchema = {
-  page: z.coerce.number()
-    .int("Nomor halaman harus berupa bilangan bulat")
-    .min(1, "Halaman minimal 1")
-    .optional(),
+ page: z.coerce.number()
+  .int("Nomor halaman harus berupa bilangan bulat")
+  .min(1, "Halaman minimal 1")
+  .max(1000000, "Halaman terlalu besar")
+  .optional(),
 
   limit: z.coerce.number()
     .int("Jumlah data harus berupa bilangan bulat")

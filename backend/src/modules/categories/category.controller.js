@@ -1,3 +1,4 @@
+
 import {
   getAllCategories,
   getCategoryById,
@@ -5,6 +6,21 @@ import {
   updateCategory,
   deleteCategory,
 } from "./category.service.js";
+
+import { createActivityLog } from "../activity-logs/activity-log.service.js";
+
+// Helper pencatatan aktivitas
+const logCategoryActivity = async (userId, action, description) => {
+  try {
+    await createActivityLog({
+      userId,
+      action,
+      description,
+    });
+  } catch (error) {
+    console.error("Gagal mencatat aktivitas kategori:", error.message);
+  }
+};
 
 // Menampilkan semua kategori
 export const index = async (req, res, next) => {
@@ -41,6 +57,12 @@ export const store = async (req, res, next) => {
   try {
     const category = await createCategory(req.body);
 
+    await logCategoryActivity(
+      req.user.id,
+      "CREATE_CATEGORY",
+      `Admin menambahkan kategori "${category.name}".`
+    );
+
     return res.status(201).json({
       success: true,
       message: "Kategori berhasil ditambahkan",
@@ -59,6 +81,12 @@ export const update = async (req, res, next) => {
       req.body
     );
 
+    await logCategoryActivity(
+      req.user.id,
+      "UPDATE_CATEGORY",
+      `Admin memperbarui kategori "${category.name}".`
+    );
+
     return res.status(200).json({
       success: true,
       message: "Kategori berhasil diperbarui",
@@ -73,6 +101,12 @@ export const update = async (req, res, next) => {
 export const destroy = async (req, res, next) => {
   try {
     const category = await deleteCategory(req.params.id);
+
+    await logCategoryActivity(
+      req.user.id,
+      "DELETE_CATEGORY",
+      `Admin menghapus kategori "${category.name}".`
+    );
 
     return res.status(200).json({
       success: true,

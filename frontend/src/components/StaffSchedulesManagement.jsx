@@ -204,6 +204,14 @@ function StaffSchedulesManagement() {
       return "Silakan pilih petugas terlebih dahulu.";
     }
 
+    const selectedStaff = staff.find(
+      (item) => String(item.id) === String(scheduleForm.staff_id)
+    );
+
+    if (!selectedStaff || !selectedStaff.is_active) {
+      return "Pilih petugas yang masih aktif.";
+    }
+
     if (!scheduleForm.schedule_date) {
       return "Tanggal bertugas wajib diisi.";
     }
@@ -338,8 +346,7 @@ function StaffSchedulesManagement() {
       );
 
       setSuccess(
-        `Petugas ${item.full_name} berhasil ${
-          nextStatus ? "diaktifkan kembali" : "dinonaktifkan"
+        `Petugas ${item.full_name} berhasil ${nextStatus ? "diaktifkan kembali" : "dinonaktifkan"
         }.`
       );
 
@@ -657,9 +664,8 @@ function StaffSchedulesManagement() {
 
                     <td>
                       <span
-                        className={`users-status ${
-                          item.is_active ? "active" : "inactive"
-                        }`}
+                        className={`users-status ${item.is_active ? "active" : "inactive"
+                          }`}
                       >
                         {item.is_active ? "Aktif" : "Nonaktif"}
                       </span>

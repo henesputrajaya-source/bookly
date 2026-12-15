@@ -8,9 +8,22 @@ import {
   getUserLoanHistory,
 } from "./user.service.js";
 
-// ==========================================
+import { createActivityLog } from "../activity-logs/activity-log.service.js";
+
+// Helper pencatatan aktivitas
+const logUserActivity = async (userId, action, description) => {
+  try {
+    await createActivityLog({
+      userId,
+      action,
+      description,
+    });
+  } catch (error) {
+    console.error("Gagal mencatat aktivitas pengguna:", error.message);
+  }
+};
+
 // GET ALL MEMBERS
-// ==========================================
 export const indexUsers = async (req, res, next) => {
   try {
     const users = await getAllUsers();
@@ -25,9 +38,7 @@ export const indexUsers = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // GET MEMBER DETAIL
-// ==========================================
 export const showUser = async (req, res, next) => {
   try {
     const user = await getUserById(req.params.id);
@@ -42,12 +53,16 @@ export const showUser = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // CREATE MEMBER
-// ==========================================
 export const storeUser = async (req, res, next) => {
   try {
     const user = await createUser(req.body);
+
+    await logUserActivity(
+      req.user.id,
+      "CREATE_USER",
+      `Admin menambahkan anggota "${user.full_name}".`
+    );
 
     return res.status(201).json({
       success: true,
@@ -59,12 +74,16 @@ export const storeUser = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // UPDATE MEMBER
-// ==========================================
 export const updateUserData = async (req, res, next) => {
   try {
     const user = await updateUser(req.params.id, req.body);
+
+    await logUserActivity(
+      req.user.id,
+      "UPDATE_USER",
+      `Admin memperbarui data anggota "${user.full_name}".`
+    );
 
     return res.status(200).json({
       success: true,
@@ -76,15 +95,23 @@ export const updateUserData = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // UPDATE MEMBER STATUS
-// ==========================================
 export const changeUserStatus = async (req, res, next) => {
   try {
     const user = await updateUserStatus(
       req.params.id,
       req.body.is_active
     );
+
+    const action = user.is_active
+      ? "ACTIVATE_USER"
+      : "DEACTIVATE_USER";
+
+    const description = user.is_active
+      ? `Admin mengaktifkan akun anggota "${user.full_name}".`
+      : `Admin menonaktifkan akun anggota "${user.full_name}".`;
+
+    await logUserActivity(req.user.id, action, description);
 
     return res.status(200).json({
       success: true,
@@ -96,9 +123,7 @@ export const changeUserStatus = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // GET MEMBER LOAN HISTORY
-// ==========================================
 export const userLoanHistory = async (req, res, next) => {
   try {
     const history = await getUserLoanHistory(req.params.id);

@@ -181,11 +181,11 @@
   flex: none;
 }
 
-.sx-search + .sx-actions {
+.sx-search+.sx-actions {
   margin-left: 0;
 }
 
-.sx-brand + .sx-actions {
+.sx-brand+.sx-actions {
   margin-left: auto;
 }
 
@@ -436,9 +436,17 @@
   color: #fff;
 }
 
-.ov-btn-green { background: var(--sx-green-700); }
-.ov-btn-navy { background: var(--sx-navy); }
-.ov-btn:hover { filter: brightness(1.12); }
+.ov-btn-green {
+  background: var(--sx-green-700);
+}
+
+.ov-btn-navy {
+  background: var(--sx-navy);
+}
+
+.ov-btn:hover {
+  filter: brightness(1.12);
+}
 
 /* ---------- Banner anggota ---------- */
 .ov-banner {
@@ -479,8 +487,13 @@
   gap: 14px;
 }
 
-.ov-stats-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.ov-stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ov-stats-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.ov-stats-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 
 .ov-stat,
 .ov-card {
@@ -632,7 +645,9 @@
 }
 
 @keyframes ov-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ---------- Lencana ---------- */
@@ -646,11 +661,30 @@
   white-space: nowrap;
 }
 
-.ov-badge-success { background: #def2e5; color: #1d7443; }
-.ov-badge-warning { background: #fbefc7; color: #86600a; }
-.ov-badge-danger  { background: #fde1df; color: #b02a21; }
-.ov-badge-info    { background: #dfeafa; color: #1f58a6; }
-.ov-badge-muted   { background: #f0ead8; color: #6a5a2e; }
+.ov-badge-success {
+  background: #def2e5;
+  color: #1d7443;
+}
+
+.ov-badge-warning {
+  background: #fbefc7;
+  color: #86600a;
+}
+
+.ov-badge-danger {
+  background: #fde1df;
+  color: #b02a21;
+}
+
+.ov-badge-info {
+  background: #dfeafa;
+  color: #1f58a6;
+}
+
+.ov-badge-muted {
+  background: #f0ead8;
+  color: #6a5a2e;
+}
 
 /* ---------- Jadwal petugas ---------- */
 .ov-schedule {
@@ -692,7 +726,7 @@
   background: #fff;
 }
 
-.ov-shift + .ov-shift {
+.ov-shift+.ov-shift {
   border-top: 1px solid var(--sx-line);
 }
 
@@ -808,7 +842,7 @@
   text-align: right;
 }
 
-.ov-actions .ov-mini + .ov-mini {
+.ov-actions .ov-mini+.ov-mini {
   margin-left: 6px;
 }
 
@@ -826,10 +860,24 @@
   cursor: pointer;
 }
 
-.ov-mini:hover:not(:disabled) { background: #f3f5f2; }
-.ov-mini:disabled { opacity: 0.55; cursor: not-allowed; }
-.ov-mini-ok { color: #1d6b45; border-color: #7fb69a; }
-.ov-mini-no { color: #b02a21; border-color: #e0a29d; }
+.ov-mini:hover:not(:disabled) {
+  background: #f3f5f2;
+}
+
+.ov-mini:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ov-mini-ok {
+  color: #1d6b45;
+  border-color: #7fb69a;
+}
+
+.ov-mini-no {
+  color: #b02a21;
+  border-color: #e0a29d;
+}
 
 /* ---------- Inventaris ---------- */
 .ov-inventory-links {
@@ -855,8 +903,13 @@
   border-radius: 50%;
 }
 
-.ov-dot-green { background: var(--sx-green-700); }
-.ov-dot-blue { background: #2f7fc8; }
+.ov-dot-green {
+  background: var(--sx-green-700);
+}
+
+.ov-dot-blue {
+  background: #2f7fc8;
+}
 
 .ov-bar {
   display: flex;
@@ -866,8 +919,13 @@
   background: #e8e2cf;
 }
 
-.ov-bar-green { background: var(--sx-green-800); }
-.ov-bar-blue { background: #2f7fc8; }
+.ov-bar-green {
+  background: var(--sx-green-800);
+}
+
+.ov-bar-blue {
+  background: #2f7fc8;
+}
 
 /* ---------- Katalog ringkas (anggota) ---------- */
 .ov-books {
@@ -947,10 +1005,18 @@
 
 /* ---------- Responsif ---------- */
 @media (max-width: 1100px) {
-  .ov-stats-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ov-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-stats-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ov-stats-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .ov-columns,
-  .ov-columns-member { grid-template-columns: minmax(0, 1fr); }
+  .ov-columns-member {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 980px) {
@@ -1004,13 +1070,21 @@
   }
 
   .ov-stats-5,
-  .ov-stats-4 { grid-template-columns: minmax(0, 1fr); }
+  .ov-stats-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-  .ov-books { grid-template-columns: minmax(0, 1fr); }
+  .ov-books {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-  .ov-banner { padding: 24px 22px; }
+  .ov-banner {
+    padding: 24px 22px;
+  }
 
-  .ov-card { padding: 16px 14px 18px; }
+  .ov-card {
+    padding: 16px 14px 18px;
+  }
 
   .ov-shift {
     grid-template-columns: 40px minmax(0, 1fr) auto;
@@ -1022,8 +1096,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .ov-spin { animation: none; }
+  html {
+    scroll-behavior: auto;
+  }
+
+  .ov-spin {
+    animation: none;
+  }
 }
 
 
@@ -1074,7 +1153,7 @@
   border-bottom: 1px solid #e7dfc9;
 }
 
-.sx-notification-header > div {
+.sx-notification-header>div {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1413,7 +1492,7 @@
   text-align: center;
 }
 
-.announcement-detail-state > svg {
+.announcement-detail-state>svg {
   color: #b38a36;
 }
 
@@ -1439,7 +1518,7 @@
   gap: 12px;
   padding: 24px max(24px, calc((100% - 1180px) / 2));
   background: #123b2c;
-  color: rgba(255,255,255,.75);
+  color: rgba(255, 255, 255, .75);
   font-size: 11px;
 }
 
@@ -1538,7 +1617,7 @@
   margin-bottom: 28px;
 }
 
-.public-catalog-summary > div {
+.public-catalog-summary>div {
   min-width: 155px;
   display: flex;
   flex-direction: column;
@@ -1578,7 +1657,7 @@
   border-radius: 10px;
 }
 
-.public-catalog-search > svg {
+.public-catalog-search>svg {
   flex-shrink: 0;
   color: #8b968d;
 }
@@ -1678,7 +1757,7 @@
   background: #eaf0e9;
 }
 
-.public-book-cover > img {
+.public-book-cover>img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1799,7 +1878,7 @@
   text-align: center;
 }
 
-.public-catalog-state > svg {
+.public-catalog-state>svg {
   color: #a17b36;
 }
 
@@ -1905,7 +1984,7 @@
   background: #fff;
 }
 
-.public-book-modal-header > span {
+.public-book-modal-header>span {
   color: #a17b36;
   font-size: 11px;
   font-weight: 800;
@@ -1957,7 +2036,7 @@
   line-height: 1.4;
 }
 
-.public-book-modal-info > p {
+.public-book-modal-info>p {
   margin: 0 0 20px;
   color: #78847c;
   font-size: 13px;
@@ -1970,7 +2049,7 @@
   margin: 0;
 }
 
-.public-book-modal-info dl > div {
+.public-book-modal-info dl>div {
   padding-bottom: 10px;
   border-bottom: 1px solid #edf0eb;
 }
@@ -2079,7 +2158,7 @@
     max-width: none;
   }
 
-  .public-catalog-summary > div {
+  .public-catalog-summary>div {
     min-width: 0;
     flex: 1;
     padding: 13px;
@@ -2108,4 +2187,15 @@
   .public-book-modal-info dl {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.sx-avatar {
+  overflow: hidden;
+}
+
+.sx-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }

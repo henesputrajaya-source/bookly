@@ -44,6 +44,9 @@ export const authenticate = async (req, res, next) => {
           full_name,
           email,
           role,
+          student_number,
+          class_name,
+          profile_photo,
           is_active
         FROM users
         WHERE id = $1

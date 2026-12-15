@@ -8,6 +8,28 @@ import {
   deleteAllNotifications,
 } from "./notification.service.js";
 
+import { createActivityLog } from "../activity-logs/activity-log.service.js";
+
+// Helper pencatatan aktivitas
+const logNotificationActivity = async (
+  userId,
+  action,
+  description
+) => {
+  try {
+    await createActivityLog({
+      userId,
+      action,
+      description,
+    });
+  } catch (error) {
+    console.error(
+      "Gagal mencatat aktivitas notifikasi:",
+      error.message
+    );
+  }
+};
+
 // ==========================================
 // GET NOTIFICATIONS
 // ==========================================
@@ -67,6 +89,12 @@ export const readNotification = async (req, res, next) => {
       });
     }
 
+    await logNotificationActivity(
+      userId,
+      "READ_NOTIFICATION",
+      `Pengguna menandai notifikasi ID ${id} sebagai sudah dibaca.`
+    );
+
     res.status(200).json({
       success: true,
       message: "Notifikasi berhasil ditandai sebagai dibaca",
@@ -82,7 +110,17 @@ export const readNotification = async (req, res, next) => {
 // ==========================================
 export const readAllNotifications = async (req, res, next) => {
   try {
-    const total = await markAllNotificationsAsRead(req.user.id);
+    const userId = req.user.id;
+
+    const total = await markAllNotificationsAsRead(userId);
+
+    if (total > 0) {
+      await logNotificationActivity(
+        userId,
+        "READ_ALL_NOTIFICATIONS",
+        `Pengguna menandai ${total} notifikasi sebagai sudah dibaca.`
+      );
+    }
 
     res.status(200).json({
       success: true,
@@ -102,10 +140,11 @@ export const readAllNotifications = async (req, res, next) => {
 export const removeNotification = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const userId = req.user.id;
 
     const notification = await deleteNotification(
       id,
-      req.user.id
+      userId
     );
 
     if (!notification) {
@@ -114,6 +153,12 @@ export const removeNotification = async (req, res, next) => {
         message: "Notifikasi tidak ditemukan",
       });
     }
+
+    await logNotificationActivity(
+      userId,
+      "DELETE_NOTIFICATION",
+      `Pengguna menghapus notifikasi ID ${id}.`
+    );
 
     res.status(200).json({
       success: true,
@@ -129,7 +174,17 @@ export const removeNotification = async (req, res, next) => {
 // ==========================================
 export const removeAllNotifications = async (req, res, next) => {
   try {
-    const total = await deleteAllNotifications(req.user.id);
+    const userId = req.user.id;
+
+    const total = await deleteAllNotifications(userId);
+
+    if (total > 0) {
+      await logNotificationActivity(
+        userId,
+        "DELETE_ALL_NOTIFICATIONS",
+        `Pengguna menghapus seluruh ${total} notifikasi.`
+      );
+    }
 
     res.status(200).json({
       success: true,

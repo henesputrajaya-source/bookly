@@ -11,6 +11,8 @@ import {
 const PORT = process.env.PORT || 3000;
 
 const startServer = async () => {
+  let reminderJob;
+
   try {
     await pool.query("SELECT 1");
 
@@ -21,8 +23,7 @@ const startServer = async () => {
         `Bookly API running at http://localhost:${PORT}`
       );
 
-      // Mengaktifkan scheduler pengingat keterlambatan
-      startOverdueReminderJob();
+      reminderJob = startOverdueReminderJob();
     });
 
     server.on("error", async (error) => {
@@ -33,7 +34,7 @@ const startServer = async () => {
 
     const shutdown = (signal) => {
       console.log(`${signal} received. Shutting down...`);
-
+      reminderJob?.stop();
       server.close(async () => {
         try {
           await pool.end();
